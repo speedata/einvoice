@@ -270,7 +270,17 @@ func writeCIIramIncludedSupplyChainTradeLineItem(invoiceLine *InvoiceLine, inv *
 	}
 }
 
-func writeCIIParty(inv *Invoice, party *Party, parent *etree.Element, partyType CodePartyType) {
+// partyRole tells writeCIIParty which party it writes.
+type partyRole int
+
+const (
+	partySeller partyRole = iota + 1
+	partyBuyer
+	partyShipTo
+	partyPayee
+)
+
+func writeCIIParty(inv *Invoice, party *Party, parent *etree.Element, role partyRole) {
 	for _, id := range party.ID {
 		if id != "" {
 			parent.CreateElement("ram:ID").SetText(id)
@@ -334,7 +344,7 @@ func writeCIIParty(inv *Invoice, party *Party, parent *etree.Element, partyType 
 
 	if ppa := party.PostalAddress; ppa != nil {
 		// profile minimum has no postal address for the buyer (BG-8), but BasicWL and above do
-		if partyType == CSellerParty || is(levelBasicWL, inv) {
+		if role == partySeller || is(levelBasicWL, inv) {
 			postalAddress := parent.CreateElement("ram:PostalTradeAddress")
 
 			// BT-38, BT-53: Postcode is optional - only create if non-empty (PEPPOL-EN16931-R008)
@@ -394,12 +404,12 @@ func writeCIIramApplicableHeaderTradeAgreement(inv *Invoice, parent *etree.Eleme
 		elt.CreateElement("ram:BuyerReference").SetText(br)
 	}
 
-	writeCIIParty(inv, &inv.Seller, elt.CreateElement("ram:SellerTradeParty"), CSellerParty)
-	writeCIIParty(inv, &inv.Buyer, elt.CreateElement("ram:BuyerTradeParty"), CBuyerParty)
+	writeCIIParty(inv, &inv.Seller, elt.CreateElement("ram:SellerTradeParty"), partySeller)
+	writeCIIParty(inv, &inv.Buyer, elt.CreateElement("ram:BuyerTradeParty"), partyBuyer)
 
 	// BG-11: Seller tax representative party
 	if inv.SellerTaxRepresentativeTradeParty != nil {
-		writeCIIParty(inv, inv.SellerTaxRepresentativeTradeParty, elt.CreateElement("ram:SellerTaxRepresentativeTradeParty"), CSellerParty)
+		writeCIIParty(inv, inv.SellerTaxRepresentativeTradeParty, elt.CreateElement("ram:SellerTaxRepresentativeTradeParty"), partySeller)
 	}
 
 	// BT-14: Seller order reference
@@ -462,7 +472,7 @@ func writeCIIramApplicableHeaderTradeDelivery(inv *Invoice, parent *etree.Elemen
 
 	if inv.ShipTo != nil {
 		shipTo := elt.CreateElement("ram:ShipToTradeParty")
-		writeCIIParty(inv, inv.ShipTo, shipTo, CShipToParty)
+		writeCIIParty(inv, inv.ShipTo, shipTo, partyShipTo)
 		// An empty ship-to party would violate PEPPOL-EN16931-R008.
 		if len(shipTo.ChildElements()) == 0 {
 			elt.RemoveChild(shipTo)
@@ -556,7 +566,7 @@ func writeCIIramApplicableHeaderTradeSettlement(inv *Invoice, parent *etree.Elem
 
 	// PayeeTradeParty BG-10
 	if pt := inv.PayeeTradeParty; pt != nil {
-		writeCIIParty(inv, pt, elt.CreateElement("ram:PayeeTradeParty"), CPayeeParty)
+		writeCIIParty(inv, pt, elt.CreateElement("ram:PayeeTradeParty"), partyPayee)
 	}
 
 	if is(levelBasicWL, inv) {

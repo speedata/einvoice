@@ -141,12 +141,12 @@ func IsProfileURN(urn SpecificationID) bool {
 	}
 }
 
-// GetProfileName returns a human-readable name for a profile URN.
+// ProfileName returns a human-readable name for a profile URN.
 // This is useful for display purposes and user interfaces.
 //
 // Returns the profile name (e.g., "Factur-X Basic", "XRechnung 3.0") or
 // "Unknown" if the URN is not recognized.
-func GetProfileName(urn SpecificationID) string {
+func ProfileName(urn SpecificationID) string {
 	switch urn {
 	case SpecFacturXMinimum:
 		return "Factur-X Minimum"

@@ -417,7 +417,7 @@ func getInvoiceInfo(filename string, showCodes bool, verbose bool) InvoiceInfo {
 	details := &InvoiceDetails{
 		Number:                     invoice.InvoiceNumber,
 		Type:                       formatDocumentType(typeCode, showCodes, verbose),
-		Profile:                    einvoice.GetProfileName(invoice.GuidelineSpecifiedDocumentContextParameter),
+		Profile:                    einvoice.ProfileName(invoice.GuidelineSpecifiedDocumentContextParameter),
 		ProfileURN:                 string(invoice.GuidelineSpecifiedDocumentContextParameter),
 		BusinessProcess:            string(invoice.BPSpecifiedDocumentContextParameter),
 		Currency:                   invoice.InvoiceCurrencyCode,

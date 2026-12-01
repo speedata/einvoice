@@ -77,12 +77,6 @@ const (
 	// Also known as Enterprise Identification Number (IDI/IDE/IDI).
 	EAS0135 EASCode = "0135"
 
-	// EAS0183 is the older code for Swiss Business Identification Number (UIDB).
-	// Still in use for compatibility.
-	//
-	// Deprecated: use EAS0135 instead.
-	EAS0183 EASCode = "0183"
-
 	// EAS0184 is Dutch Chamber of Commerce number (KvK).
 	EAS0184 EASCode = "0184"
 
