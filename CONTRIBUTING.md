@@ -93,6 +93,9 @@ git checkout -b fix/issue-number-description
 - Add tests for new functionality
 - Ensure tests pass and coverage is adequate
 - Format and lint your code
+- Add an entry under `Unreleased` in [CHANGELOG.md](CHANGELOG.md) for
+  changes that users notice; mark breaking changes with **Breaking**
+  and say how to migrate
 
 ### 3. Commit
 
