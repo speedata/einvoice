@@ -17,7 +17,7 @@ func ExampleInvoice_Write() {
 	fourteenDays := time.Hour * 24 * 14
 	inv := Invoice{
 		InvoiceNumber:   "1234",
-		InvoiceTypeCode: 380,
+		InvoiceTypeCode: DocumentCommercialInvoice,
 		GuidelineSpecifiedDocumentContextParameter: SpecEN16931,
 		InvoiceDate:         fixedDate,
 		OccurrenceDateTime:  fixedDate.Add(-fourteenDays),

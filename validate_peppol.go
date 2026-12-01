@@ -332,9 +332,9 @@ func (inv *Invoice) validatePEPPOLProfile() {
 	// PEPPOL-EN16931-P0112: Invoice type codes 326 and 389 only for German
 	// seller and buyer, 384 also for Slovak seller and buyer
 	switch inv.InvoiceTypeCode {
-	case 326, 384, 389:
+	case DocumentPartialInvoice, DocumentCorrectedInvoice, DocumentSelfBilledInvoice:
 		allowed := inv.peppolSellerAndBuyerInGermany() ||
-			(inv.InvoiceTypeCode == 384 && inv.peppolSupplierCountry() == "SK" && inv.peppolCustomerCountry() == "SK")
+			(inv.InvoiceTypeCode == DocumentCorrectedInvoice && inv.peppolSupplierCountry() == "SK" && inv.peppolCustomerCountry() == "SK")
 		if !allowed {
 			inv.addViolation(rules.PEPPOLEN16931P112, fmt.Sprintf("Invoice type code %d is only allowed when both buyer and seller are German organizations (384 also for Slovak organizations)", inv.InvoiceTypeCode))
 		}

@@ -254,11 +254,11 @@ func (inv *Invoice) validateCore() {
 	// Additionally, correction invoices with type 380 that reference other invoices
 	// (via BillingReference/InvoiceReferencedDocument) may also have negative amounts.
 	allowsNegativeAmounts := func() bool {
-		if inv.InvoiceTypeCode == 381 || inv.InvoiceTypeCode == 384 {
+		if inv.InvoiceTypeCode == DocumentCreditNote || inv.InvoiceTypeCode == DocumentCorrectedInvoice {
 			return true
 		}
 		// Allow negative amounts for correction invoices (type 380) with billing references
-		if inv.InvoiceTypeCode == 380 && len(inv.InvoiceReferencedDocument) > 0 {
+		if inv.InvoiceTypeCode == DocumentCommercialInvoice && len(inv.InvoiceReferencedDocument) > 0 {
 			return true
 		}
 		return false

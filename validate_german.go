@@ -254,7 +254,7 @@ func (inv *Invoice) validateGerman() {
 	}
 
 	// BR-DE-26: Corrected invoice should reference preceding invoice (warning per XRechnung schematron)
-	if int(inv.InvoiceTypeCode) == 384 {
+	if inv.InvoiceTypeCode == DocumentCorrectedInvoice {
 		if len(inv.InvoiceReferencedDocument) == 0 {
 			inv.addWarning(rules.BRDE26, "If invoice type code (BT-3) is 384 (Corrected invoice), PRECEDING INVOICE REFERENCE (BG-3) should be provided")
 		}

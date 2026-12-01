@@ -116,9 +116,36 @@ func (cp CodeSchemaType) String() string {
 	}
 }
 
+// String returns the numeric code, e.g. "380".
 func (cd CodeDocument) String() string {
 	return fmt.Sprintf("%d", cd)
 }
+
+// Frequently used document type codes (BT-3, UNTDID 1001). Other codes of
+// the list are valid as well; pkg/codelists.DocumentType returns a
+// description for every code.
+const (
+	// DocumentSelfBilledCreditNote is a credit note issued by the buyer (261).
+	DocumentSelfBilledCreditNote CodeDocument = 261
+	// DocumentPartialInvoice is a partial invoice (326).
+	DocumentPartialInvoice CodeDocument = 326
+	// DocumentCommercialInvoice is the standard invoice (380).
+	DocumentCommercialInvoice CodeDocument = 380
+	// DocumentCreditNote is a credit note (381). The UBL writer writes it
+	// as a CreditNote document.
+	DocumentCreditNote CodeDocument = 381
+	// DocumentDebitNote is a debit note (383).
+	DocumentDebitNote CodeDocument = 383
+	// DocumentCorrectedInvoice is a corrected invoice (384).
+	DocumentCorrectedInvoice CodeDocument = 384
+	// DocumentPrepaymentInvoice is a prepayment invoice (386).
+	DocumentPrepaymentInvoice CodeDocument = 386
+	// DocumentSelfBilledInvoice is an invoice issued by the buyer (389).
+	DocumentSelfBilledInvoice CodeDocument = 389
+	// DocumentInvoiceInformation is invoice information for accounting
+	// purposes (751).
+	DocumentInvoiceInformation CodeDocument = 751
+)
 
 // CodeSchemaType is the main XML flavor. Currently only CII is supported.
 const (
