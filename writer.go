@@ -40,8 +40,9 @@ var ErrUnsupportedSchema = errors.New("unsupported schema")
 // Write writes the invoice as XML to the given writer.
 //
 // The output format is determined by the SchemaType field:
-//   - UBL: Outputs UBL 2.1 XML with <Invoice> root (InvoiceTypeCode 380) or
-//     <CreditNote> root (InvoiceTypeCode 381)
+//   - UBL: Outputs UBL 2.1 XML with <CreditNote> root for credit note type
+//     codes (81, 83, 261, 262, 296, 308, 381, 396, 420, 458, 502, 503, 532)
+//     and <Invoice> root for all other type codes (e.g. 380)
 //   - CII or SchemaTypeUnknown: Outputs ZUGFeRD/Factur-X CII format with
 //     rsm/ram/udt/qdt namespaces
 //

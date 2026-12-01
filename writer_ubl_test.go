@@ -189,6 +189,60 @@ func TestWriteUBL_CreditNote(t *testing.T) {
 	}
 }
 
+// TestWriteUBL_DocumentTypeByTypeCode checks that every credit note type
+// code allowed in cbc:CreditNoteTypeCode (BR-CL-01) is written as a
+// CreditNote, other type codes as an Invoice, and that the type code
+// survives a round trip.
+func TestWriteUBL_DocumentTypeByTypeCode(t *testing.T) {
+	tests := []struct {
+		code       CodeDocument
+		creditNote bool
+	}{
+		{81, true}, {83, true}, {261, true}, {262, true}, {296, true},
+		{308, true}, {381, true}, {396, true}, {420, true}, {458, true},
+		{502, true}, {503, true}, {532, true},
+		{380, false}, {326, false}, {384, false}, {389, false}, {751, false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.code.String(), func(t *testing.T) {
+			inv := &Invoice{
+				SchemaType: UBL,
+				GuidelineSpecifiedDocumentContextParameter: "urn:cen.eu:en16931:2017",
+				InvoiceNumber:       "DOC-001",
+				InvoiceTypeCode:     tt.code,
+				InvoiceDate:         time.Date(2024, 1, 15, 0, 0, 0, 0, time.UTC),
+				InvoiceCurrencyCode: "EUR",
+				Seller:              Party{Name: "Seller Inc", PostalAddress: &PostalAddress{CountryID: "DE"}},
+				Buyer:               Party{Name: "Buyer GmbH", PostalAddress: &PostalAddress{CountryID: "DE"}},
+			}
+			var buf bytes.Buffer
+			if err := inv.Write(&buf); err != nil {
+				t.Fatalf("Write failed: %v", err)
+			}
+			out := buf.String()
+
+			root, elt := "<Invoice ", "<cbc:InvoiceTypeCode>"
+			if tt.creditNote {
+				root, elt = "<CreditNote ", "<cbc:CreditNoteTypeCode>"
+			}
+			if !strings.Contains(out, root) {
+				t.Errorf("expected root %s", strings.TrimSpace(root))
+			}
+			if !strings.Contains(out, elt+tt.code.String()+"<") {
+				t.Errorf("expected %s%s", elt, tt.code.String())
+			}
+
+			parsed, err := ParseReader(&buf)
+			if err != nil {
+				t.Fatalf("Parse failed: %v", err)
+			}
+			if parsed.InvoiceTypeCode != tt.code {
+				t.Errorf("round trip type code = %d, want %d", parsed.InvoiceTypeCode, tt.code)
+			}
+		})
+	}
+}
+
 // TestWriteUBL_RoundTrip tests that we can write and then parse back a UBL invoice
 func TestWriteUBL_RoundTrip(t *testing.T) {
 	original := &Invoice{
