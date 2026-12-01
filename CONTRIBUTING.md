@@ -127,7 +127,7 @@ Create a pull request with:
 ### 5. CI Requirements
 
 All PRs must pass:
-- Tests on Go 1.26 and 1.27 (Linux, macOS, Windows)
+- Tests on Go 1.26 and 1.27 (Linux, Windows) and Go 1.27 (macOS)
 - gofmt, go vet and staticcheck
 - Fuzz tests (30s each)
 - Benchmark tests
