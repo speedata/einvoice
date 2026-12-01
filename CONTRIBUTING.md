@@ -4,11 +4,7 @@ Thank you for your interest in contributing to this EN 16931 electronic invoice 
 
 ## Prerequisites
 
-- **Go 1.24 or later**
-- **golangci-lint** (optional but recommended)
-  ```bash
-  go install github.com/golangci/golangci-lint/cmd/golangci-lint@latest
-  ```
+- **Go 1.26 or later**
 
 ## Quick Start
 
@@ -58,12 +54,16 @@ go test -fuzz=FuzzParseCII -fuzztime=30s
 # Format code (required before committing)
 gofmt -s -w .
 
-# Run linter
-golangci-lint run --timeout=5m
-
 # Vet code
 go vet ./...
+
+# Run staticcheck (built from source, no installation needed)
+go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 ./...
 ```
+
+staticcheck is deliberately not a `tool` dependency in `go.mod`: that would
+add its dependencies to the module graph of every project using this
+library. Use the version from `.github/workflows/ci.yml`.
 
 ## Code Style
 
@@ -127,15 +127,16 @@ Create a pull request with:
 ### 5. CI Requirements
 
 All PRs must pass:
-- Tests on Go 1.24 and 1.25 (Linux, macOS, Windows)
-- golangci-lint checks
+- Tests on Go 1.26 and 1.27 (Linux, macOS, Windows)
+- gofmt, go vet and staticcheck
 - Fuzz tests (30s each)
 - Benchmark tests
 
 Run locally before pushing:
 ```bash
 go test -race -coverprofile=coverage.out ./...
-golangci-lint run --timeout=5m
+go vet ./...
+go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 ./...
 ```
 
 ## Questions?

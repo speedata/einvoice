@@ -70,11 +70,18 @@ jobs:
       with:
         go-version: '1.27'
 
-    - name: Run golangci-lint
-      uses: golangci/golangci-lint-action@v9
-      with:
-        version: latest
-        args: --timeout=5m
+    - name: Check formatting
+      run: test -z "$(gofmt -s -l .)" || { gofmt -s -l .; exit 1; }
+
+    - name: Run go vet
+      run: go vet ./...
+
+    # Built from source with the Go version above, so a new Go release
+    # does not require a new staticcheck binary. Not a tool dependency in
+    # go.mod, because that would add its dependencies to the module graph
+    # of every project using this library.
+    - name: Run staticcheck
+      run: go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 ./...
 
   fuzz:
     name: Fuzz Tests
