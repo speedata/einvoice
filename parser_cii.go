@@ -31,11 +31,18 @@ func parseCIITime(ctx *cxpath.Context, path string) (time.Time, error) {
 // Uses CII-specific XPath with ram: namespace prefixes.
 func parseCIIParty(tradeParty *cxpath.Context) Party {
 	adr := Party{}
+	// Empty elements carry no value; skipping them keeps the model in line
+	// with the writer, which never emits empty elements (PEPPOL-EN16931-R008).
 	for id := range tradeParty.Each("ram:ID") {
-		adr.ID = append(adr.ID, id.String())
+		if v := id.String(); v != "" {
+			adr.ID = append(adr.ID, v)
+		}
 	}
 
 	for gid := range tradeParty.Each("ram:GlobalID") {
+		if gid.String() == "" {
+			continue
+		}
 		scheme := GlobalID{
 			Scheme: gid.Eval("@schemeID").String(),
 			ID:     gid.String(),
@@ -49,14 +56,18 @@ func parseCIIParty(tradeParty *cxpath.Context) Party {
 
 	// BT-34, BT-49: Electronic address with scheme
 	adr.URIUniversalCommunication = tradeParty.Eval("ram:URIUniversalCommunication/ram:URIID").String()
-	adr.URIUniversalCommunicationScheme = tradeParty.Eval("ram:URIUniversalCommunication/ram:URIID/@schemeID").String()
+	if adr.URIUniversalCommunication != "" {
+		adr.URIUniversalCommunicationScheme = tradeParty.Eval("ram:URIUniversalCommunication/ram:URIID/@schemeID").String()
+	}
 
 	if tradeParty.Eval("count(ram:SpecifiedLegalOrganization) > 0").Bool() {
 		slo := SpecifiedLegalOrganization{}
 		slo.ID = tradeParty.Eval("ram:SpecifiedLegalOrganization/ram:ID").String()
 		slo.Scheme = tradeParty.Eval("ram:SpecifiedLegalOrganization/ram:ID/@schemeID").String()
 		slo.TradingBusinessName = tradeParty.Eval("ram:SpecifiedLegalOrganization/ram:TradingBusinessName").String()
-		adr.SpecifiedLegalOrganization = &slo
+		if slo.ID != "" || slo.TradingBusinessName != "" {
+			adr.SpecifiedLegalOrganization = &slo
+		}
 	}
 
 	for dtc := range tradeParty.Each("ram:DefinedTradeContact") {
@@ -325,7 +336,8 @@ func parseCIIApplicableHeaderTradeDelivery(applicableHeaderTradeDelivery *cxpath
 		return fmt.Errorf("invalid occurrence date time: %w", err)
 	}
 
-	if applicableHeaderTradeDelivery.Eval("count(ram:ShipToTradeParty)").Int() > 0 {
+	// BG-13: A ShipToTradeParty without any value is treated as absent.
+	if applicableHeaderTradeDelivery.Eval("count(ram:ShipToTradeParty//*[normalize-space()]) > 0").Bool() {
 		st := parseCIIParty(applicableHeaderTradeDelivery.Eval("ram:ShipToTradeParty"))
 		inv.ShipTo = &st
 	}
