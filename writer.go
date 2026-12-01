@@ -74,7 +74,7 @@ var ErrUnsupportedSchema = errors.New("unsupported schema")
 //	inv := &einvoice.Invoice{
 //		SchemaType: einvoice.UBL,
 //		InvoiceNumber: "INV-001",
-//		InvoiceTypeCode: 380, // 380 = Invoice, 381 = CreditNote
+//		InvoiceTypeCode: einvoice.DocumentCommercialInvoice, // DocumentCreditNote for a CreditNote
 //		// ... set required fields
 //	}
 //	inv.UpdateApplicableTradeTax(nil)

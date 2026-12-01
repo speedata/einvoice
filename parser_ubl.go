@@ -120,7 +120,7 @@ func parseUBLHeader(root *cxpath.Context, inv *Invoice, prefix string) error {
 	}
 	// If still 0 and this is a CreditNote document, default to 381
 	if inv.InvoiceTypeCode == 0 && prefix == "cn:" {
-		inv.InvoiceTypeCode = 381
+		inv.InvoiceTypeCode = DocumentCreditNote
 	}
 
 	// BT-2: Invoice date
