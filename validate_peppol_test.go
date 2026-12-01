@@ -100,7 +100,7 @@ func TestValidatePEPPOL_MultipleNotes(t *testing.T) {
 		Buyer: Party{
 			Name: "Test Buyer",
 			PostalAddress: &PostalAddress{
-				CountryID: "DE",
+				CountryID: "NL", // R002 allows several notes only if both are German
 			},
 			URIUniversalCommunication: "buyer@example.com",
 		},

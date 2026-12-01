@@ -226,6 +226,8 @@ func parseCIISupplyChainTradeTransaction(supplyChainTradeTransaction *cxpath.Con
 				CategoryTradeTaxType:                  allowanceCharge.Eval("ram:CategoryTradeTax/ram:TypeCode").String(),
 				CategoryTradeTaxCategoryCode:          allowanceCharge.Eval("ram:CategoryTradeTax/ram:CategoryCode").String(),
 				CategoryTradeTaxRateApplicablePercent: categoryTaxRate,
+				hasCalculationPercent:                 allowanceCharge.Eval("count(ram:CalculationPercent)").Int() > 0,
+				hasBasisAmount:                        allowanceCharge.Eval("count(ram:BasisAmount)").Int() > 0,
 			}
 			// Im Fall eines Abschlags (BG-27) ist der Wert des ChargeIndicators auf "false" zu setzen.
 			// Im Fall eines Zuschlags (BG-28) ist der Wert des ChargeIndicators auf "true" zu setzen.
@@ -258,6 +260,8 @@ func parseCIISupplyChainTradeTransaction(supplyChainTradeTransaction *cxpath.Con
 
 		// BT-128: Referenced document (line level)
 		invoiceLine.AdditionalReferencedDocumentID = lineItem.Eval("ram:SpecifiedLineTradeSettlement/ram:AdditionalReferencedDocument/ram:IssuerAssignedID").String()
+		invoiceLine.AdditionalReferencedDocumentTypeCode = lineItem.Eval("ram:SpecifiedLineTradeSettlement/ram:AdditionalReferencedDocument/ram:TypeCode").String()
+		invoiceLine.AdditionalReferencedDocumentRefTypeCode = lineItem.Eval("ram:SpecifiedLineTradeSettlement/ram:AdditionalReferencedDocument/ram:ReferenceTypeCode").String()
 
 		inv.InvoiceLines = append(inv.InvoiceLines, invoiceLine)
 	}
@@ -412,6 +416,8 @@ func parseCIIApplicableHeaderTradeSettlement(applicableHeaderTradeSettlement *cx
 			CategoryTradeTaxCategoryCode:             allowanceCharge.Eval("ram:CategoryTradeTax/ram:CategoryCode").String(),
 			CategoryTradeTaxRateApplicablePercent:    categoryTaxRate,
 			hasCategoryTradeTaxRateApplicablePercent: allowanceCharge.Eval("count(ram:CategoryTradeTax/ram:RateApplicablePercent)").Int() > 0,
+			hasCalculationPercent:                    allowanceCharge.Eval("count(ram:CalculationPercent)").Int() > 0,
+			hasBasisAmount:                           allowanceCharge.Eval("count(ram:BasisAmount)").Int() > 0,
 		}
 		inv.SpecifiedTradeAllowanceCharge = append(inv.SpecifiedTradeAllowanceCharge, allowanceCharge)
 	}

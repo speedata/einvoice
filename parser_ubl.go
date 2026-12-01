@@ -487,6 +487,8 @@ func parseUBLAllowanceCharge(root *cxpath.Context, inv *Invoice, prefix string) 
 				CategoryTradeTaxCategoryCode:             ac.Eval("cac:TaxCategory/cbc:ID").String(),
 				CategoryTradeTaxRateApplicablePercent:    categoryTaxRate,
 				hasCategoryTradeTaxRateApplicablePercent: ac.Eval("count(cac:TaxCategory/cbc:Percent)").Int() > 0,
+				hasCalculationPercent:                    ac.Eval("count(cbc:MultiplierFactorNumeric)").Int() > 0,
+				hasBasisAmount:                           ac.Eval("count(cbc:BaseAmount)").Int() > 0,
 			}
 
 			inv.SpecifiedTradeAllowanceCharge = append(inv.SpecifiedTradeAllowanceCharge, allowanceCharge)
@@ -839,12 +841,14 @@ func parseUBLLines(root *cxpath.Context, inv *Invoice, prefix string) error {
 				}
 
 				alc := AllowanceCharge{
-					ChargeIndicator:    chargeIndicator,
-					BasisAmount:        basisAmount,
-					ActualAmount:       actualAmount,
-					CalculationPercent: calculationPercent,
-					ReasonCode:         ac.Eval("cbc:AllowanceChargeReasonCode").String(),
-					Reason:             ac.Eval("cbc:AllowanceChargeReason").String(),
+					ChargeIndicator:       chargeIndicator,
+					BasisAmount:           basisAmount,
+					ActualAmount:          actualAmount,
+					CalculationPercent:    calculationPercent,
+					ReasonCode:            ac.Eval("cbc:AllowanceChargeReasonCode").String(),
+					Reason:                ac.Eval("cbc:AllowanceChargeReason").String(),
+					hasCalculationPercent: ac.Eval("count(cbc:MultiplierFactorNumeric)").Int() > 0,
+					hasBasisAmount:        ac.Eval("count(cbc:BaseAmount)").Int() > 0,
 				}
 
 				if chargeIndicator {

@@ -273,6 +273,24 @@ type AllowanceCharge struct {
 	// Set during parsing to distinguish between a missing VAT rate and a
 	// VAT rate of 0.
 	hasCategoryTradeTaxRateApplicablePercent bool
+
+	// Private fields for tracking XML element presence
+	// (PEPPOL-EN16931-R040..R042). Set during parsing to distinguish between
+	// a missing percentage or base amount and a value of 0.
+	hasCalculationPercent bool
+	hasBasisAmount        bool
+}
+
+// calculationPercentSet reports whether the percentage (BT-94, BT-101,
+// BT-138, BT-143) is given, either in the parsed XML or as a non-zero value.
+func (ac *AllowanceCharge) calculationPercentSet() bool {
+	return ac.hasCalculationPercent || !ac.CalculationPercent.IsZero()
+}
+
+// basisAmountSet reports whether the base amount (BT-93, BT-100, BT-137,
+// BT-142) is given, either in the parsed XML or as a non-zero value.
+func (ac *AllowanceCharge) basisAmountSet() bool {
+	return ac.hasBasisAmount || !ac.BasisAmount.IsZero()
 }
 
 // TradeTax is the VAT breakdown for each percentage.

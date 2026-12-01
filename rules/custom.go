@@ -84,6 +84,55 @@ var (
 		Description: `Each detail Invoice line (subtype BT-X-8 "DETAIL" or unspecified) shall contain the Item net price (BT-146).`,
 	}
 
+	// PEPPOL-EN16931-P0104..P0112: PEPPOL BIS Billing 3.0 rules that exist
+	// only in PEPPOL-EN16931-UBL.sch, while rules/peppol.go is generated from
+	// the CII schematron. Source: OpenPEPPOL/peppol-bis-invoice-3, master.
+	PEPPOLEN16931P104 = Rule{
+		Code:        "PEPPOL-EN16931-P0104",
+		Fields:      []string{"BT-118", "BT-121"},
+		Description: `Tax Category G MUST be used when exemption reason code is VATEX-EU-G`,
+	}
+	PEPPOLEN16931P105 = Rule{
+		Code:        "PEPPOL-EN16931-P0105",
+		Fields:      []string{"BT-118", "BT-121"},
+		Description: `Tax Category O MUST be used when exemption reason code is VATEX-EU-O`,
+	}
+	PEPPOLEN16931P106 = Rule{
+		Code:        "PEPPOL-EN16931-P0106",
+		Fields:      []string{"BT-118", "BT-121"},
+		Description: `Tax Category K MUST be used when exemption reason code is VATEX-EU-IC`,
+	}
+	PEPPOLEN16931P107 = Rule{
+		Code:        "PEPPOL-EN16931-P0107",
+		Fields:      []string{"BT-118", "BT-121"},
+		Description: `Tax Category AE MUST be used when exemption reason code is VATEX-EU-AE`,
+	}
+	PEPPOLEN16931P108 = Rule{
+		Code:        "PEPPOL-EN16931-P0108",
+		Fields:      []string{"BT-118", "BT-121"},
+		Description: `Tax Category E MUST be used when exemption reason code is VATEX-EU-D`,
+	}
+	PEPPOLEN16931P109 = Rule{
+		Code:        "PEPPOL-EN16931-P0109",
+		Fields:      []string{"BT-118", "BT-121"},
+		Description: `Tax Category E MUST be used when exemption reason code is VATEX-EU-F`,
+	}
+	PEPPOLEN16931P110 = Rule{
+		Code:        "PEPPOL-EN16931-P0110",
+		Fields:      []string{"BT-118", "BT-121"},
+		Description: `Tax Category E MUST be used when exemption reason code is VATEX-EU-I`,
+	}
+	PEPPOLEN16931P111 = Rule{
+		Code:        "PEPPOL-EN16931-P0111",
+		Fields:      []string{"BT-118", "BT-121"},
+		Description: `Tax Category E MUST be used when exemption reason code is VATEX-EU-J`,
+	}
+	PEPPOLEN16931P112 = Rule{
+		Code:        "PEPPOL-EN16931-P0112",
+		Fields:      []string{"BT-3"},
+		Description: `Invoice type codes 326 and 389 are only allowed when both buyer and seller are German organizations. Invoice type code 384 is only allowed when both buyer and seller are German organizations or both are Slovak organizations.`,
+	}
+
 	// UNEXPECTED_TAX_CURRENCY: Validates that TaxTotalAmount elements use only
 	// the invoice currency (BT-5) and optionally the accounting currency (BT-6).
 	// EN 16931 only defines BT-110 and BT-111, no additional currencies are allowed.
