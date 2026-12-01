@@ -23,6 +23,17 @@ go test -run TestName
 go test -cover
 ```
 
+### Linting
+```bash
+gofmt -s -l .
+go vet ./...
+go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 ./...
+```
+staticcheck is run via `go run` on purpose and must not become a `tool`
+dependency in `go.mod` (it would add its dependencies to the module graph
+of every project using this library). Keep the version in sync with
+`.github/workflows/ci.yml`.
+
 ### Building
 ```bash
 # This is a library package, not a standalone binary
@@ -42,7 +53,7 @@ go get github.com/speedata/einvoice
 - `AllowanceCharge`: Discounts/charges at document or line level
 
 **Profile Detection:**
-Profiles are detected automatically via `GuidelineSpecifiedDocumentContextParameter` (BT-24) URN string:
+Profiles are detected automatically via `GuidelineSpecifiedDocumentContextParameter` (BT-24, type `SpecificationID`) URN:
 - `urn:factur-x.eu:1p0:minimum` → Minimum profile
 - `urn:factur-x.eu:1p0:basicwl` → Basic WL profile
 - `urn:cen.eu:en16931:2017#compliant#urn:factur-x.eu:1p0:basic` → Basic profile
@@ -52,6 +63,9 @@ Profiles are detected automatically via `GuidelineSpecifiedDocumentContextParame
 - `urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0` → PEPPOL BIS Billing 3.0
 
 Helper methods: `IsMinimum()`, `IsBasicWL()`, `IsBasic()`, `IsEN16931()`, `IsExtended()`, `IsXRechnung()`, `ProfileLevel()` (returns int 0-5)
+
+**Typed identifiers:**
+`SpecificationID` (BT-24, constants `Spec*`), `BusinessProcessID` (BT-23, constants `BP*`) and `EASCode` (scheme of BT-34/BT-49, constants `EAS*`) are distinct string types, so mixing them up is a compile error. Parsers and writers convert explicitly at the XML boundary.
 
 **Parsing**
 - `ParseXMLFile(filename)`: Reads both CII and UBL XML files
@@ -128,7 +142,7 @@ Each validation file contains a single method (e.g., `validateVATStandard()`) wi
 The `Validate()` method uses intelligent auto-detection:
 - `isPEPPOL()`: Detects PEPPOL BIS Billing 3.0 from URN
 - Country helpers: `isDanish()`, `isItalian()`, `isDutch()`, `isNorwegian()`, `isSwedish()`
-- Eliminates need for separate validation methods like the deprecated `ValidatePEPPOL()`
+- There are no separate validation methods per profile; `Validate()` covers all of them
 
 **Business Rules (`rules/` package)**
 - 200 rules auto-generated from EN 16931 schematron (v1.3.16)
@@ -172,14 +186,14 @@ Profiles are ordered by inclusiveness: Extended (5) > EN16931/PEPPOL/XRechnung (
 - `MeetsProfileLevel(minLevel int)` replaces old enum comparisons
 - `is(minLevel int, inv)` writer helper checks profile level
 - Higher profiles include all fields from lower profiles
-- Single source of truth: `GuidelineSpecifiedDocumentContextParameter` URN string
+- Single source of truth: `GuidelineSpecifiedDocumentContextParameter` URN (`SpecificationID`)
 
 **Business Rule Validation**
 - Rules are named per EN 16931 spec: BR-1, BR-CO-10, BR-S-8, etc.
 - `Validate()` returns `ValidationError` containing violations, or nil if valid
 - Warnings don't cause `Validate()` to return an error
 - Parsing succeeds even with violations (allows partial data recovery)
-- Access violations via `ValidationError.Violations()` or deprecated `Invoice.Violations()`
+- Access violations via `ValidationError.Violations()`
 - Access warnings via `Invoice.Warnings()` or `ValidationError.Warnings()`
 
 **Severity Levels (`rules/types.go`):**
