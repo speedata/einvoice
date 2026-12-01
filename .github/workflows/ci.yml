@@ -14,6 +14,13 @@ jobs:
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
         go-version: ['1.26', '1.27']
+        # Hosted macOS runners are often unavailable (the job is cancelled
+        # after waiting 15 minutes). The library is pure Go without
+        # OS-specific code, so one macOS job with the current Go version
+        # is enough.
+        exclude:
+          - os: macos-latest
+            go-version: '1.26'
 
     steps:
     - name: Checkout code
