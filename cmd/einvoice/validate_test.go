@@ -334,3 +334,84 @@ func TestIntegration_ValidateCommand(t *testing.T) {
 		})
 	}
 }
+
+// TestValidateInvoice_Warnings checks that warnings are reported although
+// they do not make the invoice invalid (issue #128). Line 1 states a net
+// amount of 9.17, but 0.083 × 110.00 = 9.13.
+func TestValidateInvoice_Warnings(t *testing.T) {
+	result := validateInvoice("testdata/line_amount_mismatch.xml")
+	if result.Error != "" {
+		t.Fatalf("validateInvoice() unexpected error: %v", result.Error)
+	}
+	if !result.Valid {
+		t.Errorf("validateInvoice() valid = false, violations: %v", result.Violations)
+	}
+	if len(result.Warnings) != 1 {
+		t.Fatalf("validateInvoice() warnings = %v, want exactly one", result.Warnings)
+	}
+	w := result.Warnings[0]
+	if w.Rule != "BR-USER-05" {
+		t.Errorf("warning rule = %q, want BR-USER-05", w.Rule)
+	}
+	if !strings.Contains(w.Text, "9.17") || !strings.Contains(w.Text, "9.13") {
+		t.Errorf("warning text = %q, want stated 9.17 and calculated 9.13", w.Text)
+	}
+}
+
+func TestOutputText_Warnings(t *testing.T) {
+	tests := []struct {
+		name   string
+		result Result
+		want   []string
+	}{
+		{
+			name: "valid invoice with warning",
+			result: Result{
+				Valid:    true,
+				Invoice:  &InvoiceRef{Number: "INV-003"},
+				Warnings: []Violation{{Rule: "BR-USER-05", Fields: []string{"BT-131"}, Text: "line mismatch"}},
+			},
+			want: []string{
+				"✓ Invoice INV-003 is valid",
+				"⚠ 1 warning(s):",
+				"  - BR-USER-05 (BT-131): line mismatch",
+			},
+		},
+		{
+			name: "invalid invoice with warning",
+			result: Result{
+				Invoice:    &InvoiceRef{Number: "INV-004"},
+				Violations: []Violation{{Rule: "BR-1", Text: "violation"}},
+				Warnings:   []Violation{{Rule: "BR-USER-05", Text: "line mismatch"}},
+			},
+			want: []string{
+				"✗ Invoice INV-004 has 1 violation(s):",
+				"  - BR-1: violation",
+				"⚠ 1 warning(s):",
+				"  - BR-USER-05: line mismatch",
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			oldStdout := os.Stdout
+			r, w, _ := os.Pipe()
+			os.Stdout = w
+
+			outputText(tt.result, false)
+
+			_ = w.Close()
+			os.Stdout = oldStdout
+
+			var buf strings.Builder
+			_, _ = io.Copy(&buf, r)
+			got := buf.String()
+
+			want := strings.Join(tt.want, "\n") + "\n"
+			if got != want {
+				t.Errorf("outputText() = %q, want %q", got, want)
+			}
+		})
+	}
+}
