@@ -13,12 +13,8 @@ import (
 type (
 	// CodeSchemaType represents the type of the invoice (CII or UBL).
 	CodeSchemaType int
-	// CodeProfileType represents the CII subtype (extended, minimum, ...)
-	CodeProfileType int
 	// CodeDocument contains the UNTDID 1001 document code.
 	CodeDocument int
-	// CodePartyType distinguishes between seller, buyer, ..
-	CodePartyType int
 
 	// SpecificationID is a specification identifier (BT-24), the URN of the
 	// profile the invoice conforms to, such as SpecEN16931 or
@@ -40,68 +36,6 @@ func (b BusinessProcessID) String() string { return string(b) }
 
 // String returns the four-digit code.
 func (e EASCode) String() string { return string(e) }
-
-// Don't change the order. extended > EN16931 > basic > basicwl > minimum.
-const (
-	// CProfileUnknown is the unknown profile, zero value.
-	CProfileUnknown CodeProfileType = iota
-	// CProfileMinimum urn:factur-x.eu:1p0:minimum.
-	CProfileMinimum
-	// CProfileBasicWL urn:factur-x.eu:1p0:basicwl.
-	CProfileBasicWL
-	// CProfileBasic urn:cen.eu:en16931:2017#compliant#urn:factur-x.eu:1p0:basic.
-	CProfileBasic
-	// CProfileEN16931 (previously Comfort) represents urn:cen.eu:en16931:2017.
-	CProfileEN16931
-	// CProfileExtended represents the urn:cen.eu:en16931:2017#conformant#urn:factur-x.eu:1p0:extended schema.
-	CProfileExtended
-	// CProfileXRechnung represents an XRechnung invoice.
-	CProfileXRechnung
-)
-
-func (cp CodeProfileType) String() string {
-	switch cp {
-	case CProfileUnknown:
-		return "unknown profile"
-	case CProfileXRechnung:
-		return "XRechnung"
-	case CProfileExtended:
-		return "extended"
-	case CProfileEN16931:
-		return "EN 16931"
-	case CProfileBasic:
-		return "basic"
-	case CProfileBasicWL:
-		return "basic without lines"
-	case CProfileMinimum:
-		return "minimum"
-	default:
-		return "unknown"
-	}
-}
-
-// ToProfileName returns the identifier for this profile such as
-// urn:cen.eu:en16931:2017.
-func (cp CodeProfileType) ToProfileName() string {
-	switch cp {
-	case CProfileUnknown:
-		return "Unknown"
-	case CProfileXRechnung:
-		return string(SpecXRechnung30)
-	case CProfileExtended:
-		return string(SpecFacturXExtended)
-	case CProfileEN16931:
-		return string(SpecEN16931)
-	case CProfileBasic:
-		return string(SpecFacturXBasic)
-	case CProfileBasicWL:
-		return string(SpecFacturXBasicWL)
-	case CProfileMinimum:
-		return string(SpecFacturXMinimum)
-	default:
-		return "unknown"
-	}
-}
 
 func (cp CodeSchemaType) String() string {
 	switch cp {
@@ -152,15 +86,6 @@ const (
 	SchemaTypeUnknown CodeSchemaType = iota // Zero value for programmatically created invoices
 	CII                                     // ZUGFeRD/Factur-X (Cross Industry Invoice)
 	UBL                                     // Universal Business Language
-)
-
-// CodePartyType represents the type of the party.
-const (
-	CUnknownParty CodePartyType = iota
-	CSellerParty
-	CBuyerParty
-	CShipToParty
-	CPayeeParty
 )
 
 // Note contains text and the subject code.
