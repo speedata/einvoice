@@ -104,10 +104,10 @@ func parseUBL(ctx *cxpath.Context) (*Invoice, error) {
 // parseUBLHeader parses the document header elements (BT-1 to BT-24, BG-1, BG-3, BG-14, BG-24).
 func parseUBLHeader(root *cxpath.Context, inv *Invoice, prefix string) error {
 	// BT-24: CustomizationID (Specification identifier)
-	inv.GuidelineSpecifiedDocumentContextParameter = root.Eval("cbc:CustomizationID").String()
+	inv.GuidelineSpecifiedDocumentContextParameter = SpecificationID(root.Eval("cbc:CustomizationID").String())
 
 	// BT-23: ProfileID (Business process type)
-	inv.BPSpecifiedDocumentContextParameter = root.Eval("cbc:ProfileID").String()
+	inv.BPSpecifiedDocumentContextParameter = BusinessProcessID(root.Eval("cbc:ProfileID").String())
 
 	// BT-1: Invoice number
 	inv.InvoiceNumber = root.Eval("cbc:ID").String()
@@ -357,7 +357,7 @@ func parseUBLParty(partyCtx *cxpath.Context, isLegalParty bool) Party {
 
 	// Electronic address (BT-34, BT-49, BT-98)
 	party.URIUniversalCommunication = partyCtx.Eval("cbc:EndpointID").String()
-	party.URIUniversalCommunicationScheme = partyCtx.Eval("cbc:EndpointID/@schemeID").String()
+	party.URIUniversalCommunicationScheme = EASCode(partyCtx.Eval("cbc:EndpointID/@schemeID").String())
 
 	// Party identification (BT-29, BT-46, BT-60, BT-71)
 	idCount := partyCtx.Eval("count(cac:PartyIdentification)").Int()

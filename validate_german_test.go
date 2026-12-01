@@ -519,7 +519,7 @@ func TestGermanValidation_BRDE16_SellerIdentification(t *testing.T) {
 func TestGermanValidation_BRDE21_SpecificationIdentifier(t *testing.T) {
 	tests := []struct {
 		name          string
-		specID        string
+		specID        SpecificationID
 		sellerCountry string
 		wantViolation bool
 	}{

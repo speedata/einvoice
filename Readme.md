@@ -92,8 +92,8 @@ Example of a PEPPOL invoice being automatically validated:
 
 ```go
 inv := &einvoice.Invoice{
-	GuidelineSpecifiedDocumentContextParameter: "urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0",
-	BPSpecifiedDocumentContextParameter: "urn:fdc:peppol.eu:2017:poacc:billing:01:1.0",
+	GuidelineSpecifiedDocumentContextParameter: einvoice.SpecPEPPOLBilling30, // BT-24
+	BPSpecifiedDocumentContextParameter:        einvoice.BPPEPPOLBilling01,   // BT-23
 	// ... other fields
 }
 
@@ -104,6 +104,13 @@ if err := inv.Validate(); err != nil {
 ```
 
 No need to call separate validation methods - `Validate()` handles everything automatically!
+
+The identifiers have their own string types, so mixing them up is a compile
+error: `SpecificationID` (BT-24, constants `Spec*`), `BusinessProcessID`
+(BT-23, constants `BP*`) and `EASCode` (scheme of BT-34/BT-49, constants
+`EAS*`). String literals can still be assigned directly; values held in a
+`string` variable need a conversion such as
+`einvoice.SpecificationID(profile)`.
 
 ### Warnings vs Errors
 

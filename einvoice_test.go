@@ -264,7 +264,7 @@ func TestProfileDetection(t *testing.T) {
 
 	tests := []struct {
 		name         string
-		urn          string
+		urn          SpecificationID
 		isMinimum    bool
 		isBasicWL    bool
 		isBasic      bool
@@ -394,7 +394,7 @@ func TestMeetsProfileLevel(t *testing.T) {
 
 	tests := []struct {
 		name      string
-		urn       string
+		urn       SpecificationID
 		testLevel int
 		expected  bool
 	}{
@@ -505,7 +505,7 @@ func TestIsPEPPOL(t *testing.T) {
 
 	tests := []struct {
 		name         string
-		urn          string
+		urn          SpecificationID
 		expectLevel4 bool
 		expectPEPPOL bool // Inferred from ProfileLevel() behavior
 	}{

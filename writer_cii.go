@@ -370,7 +370,7 @@ func writeCIIParty(inv *Invoice, party *Party, parent *etree.Element, partyType 
 		uuc := parent.CreateElement("ram:URIUniversalCommunication")
 		uriID := uuc.CreateElement("ram:URIID")
 		if party.URIUniversalCommunicationScheme != "" {
-			uriID.CreateAttr("schemeID", party.URIUniversalCommunicationScheme)
+			uriID.CreateAttr("schemeID", string(party.URIUniversalCommunicationScheme))
 		}
 		uriID.SetText(party.URIUniversalCommunication)
 	}
@@ -719,12 +719,12 @@ func writeCIIrsmExchangedDocumentContext(inv *Invoice, root *etree.Element) {
 	// BT-23: Business process type. Only written when set; an empty ID
 	// would violate PEPPOL-EN16931-R008.
 	if inv.BPSpecifiedDocumentContextParameter != "" {
-		documentContext.CreateElement("ram:BusinessProcessSpecifiedDocumentContextParameter").CreateElement("ram:ID").CreateText(inv.BPSpecifiedDocumentContextParameter)
+		documentContext.CreateElement("ram:BusinessProcessSpecifiedDocumentContextParameter").CreateElement("ram:ID").CreateText(string(inv.BPSpecifiedDocumentContextParameter))
 	}
 
 	// GuidelineSpecifiedDocumentContextParameter BT-24 is mandatory
 	guidelineContextParameter := documentContext.CreateElement("ram:GuidelineSpecifiedDocumentContextParameter")
-	guidelineContextParameter.CreateElement("ram:ID").CreateText(inv.GuidelineSpecifiedDocumentContextParameter)
+	guidelineContextParameter.CreateElement("ram:ID").CreateText(string(inv.GuidelineSpecifiedDocumentContextParameter))
 }
 
 func writeCIIrsmExchangedDocument(inv *Invoice, root *etree.Element) {

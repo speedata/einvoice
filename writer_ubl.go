@@ -78,12 +78,12 @@ func addTimeUBL(parent *etree.Element, elementName string, date time.Time) {
 func writeUBLHeader(inv *Invoice, root *etree.Element, prefix string) {
 	// BT-24: Specification identifier
 	if inv.GuidelineSpecifiedDocumentContextParameter != "" {
-		root.CreateElement("cbc:CustomizationID").SetText(inv.GuidelineSpecifiedDocumentContextParameter)
+		root.CreateElement("cbc:CustomizationID").SetText(string(inv.GuidelineSpecifiedDocumentContextParameter))
 	}
 
 	// BT-23: Business process type
 	if inv.BPSpecifiedDocumentContextParameter != "" {
-		root.CreateElement("cbc:ProfileID").SetText(inv.BPSpecifiedDocumentContextParameter)
+		root.CreateElement("cbc:ProfileID").SetText(string(inv.BPSpecifiedDocumentContextParameter))
 	}
 
 	// BT-1: Invoice number
@@ -405,7 +405,7 @@ func writeUBLParty(parent *etree.Element, party *Party, role ublPartyRole, credi
 	if isLegalParty && (party.URIUniversalCommunication != "" || party.URIUniversalCommunicationScheme != "") {
 		endpoint := parent.CreateElement("cbc:EndpointID")
 		if party.URIUniversalCommunicationScheme != "" {
-			endpoint.CreateAttr("schemeID", party.URIUniversalCommunicationScheme)
+			endpoint.CreateAttr("schemeID", string(party.URIUniversalCommunicationScheme))
 		}
 		endpoint.SetText(party.URIUniversalCommunication)
 	}
