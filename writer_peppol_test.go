@@ -2,10 +2,12 @@ package einvoice
 
 import (
 	"bytes"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/beevik/etree"
 	"github.com/shopspring/decimal"
 )
 
@@ -292,5 +294,135 @@ func TestWriter_AllowanceReasonOptional(t *testing.T) {
 	// Should contain the allowance
 	if !strings.Contains(xmlOutput, "<ram:SpecifiedTradeAllowanceCharge>") {
 		t.Error("Expected <ram:SpecifiedTradeAllowanceCharge> element, but not found")
+	}
+}
+
+// emptyElementPaths returns the paths of all elements in the document that
+// have neither child elements nor text, i.e. the elements that
+// PEPPOL-EN16931-R008 rejects.
+func emptyElementPaths(t *testing.T, xml []byte) []string {
+	t.Helper()
+	doc := etree.NewDocument()
+	if err := doc.ReadFromBytes(xml); err != nil {
+		t.Fatalf("cannot read written XML: %v", err)
+	}
+	var paths []string
+	var walk func(e *etree.Element, path string)
+	walk = func(e *etree.Element, path string) {
+		p := path + "/" + e.FullTag()
+		children := e.ChildElements()
+		if len(children) == 0 && strings.TrimSpace(e.Text()) == "" {
+			paths = append(paths, p)
+		}
+		for _, c := range children {
+			walk(c, p)
+		}
+	}
+	walk(doc.Root(), "")
+	return paths
+}
+
+// ApplicableHeaderTradeDelivery is mandatory in the CII schema, even when
+// it has no content.
+const ciiHeaderTradeDelivery = "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeDelivery"
+
+// TestWriter_NoEmptyElementsRoundTrip writes every valid fixture and checks
+// that the output contains no empty elements (PEPPOL-EN16931-R008), even
+// when the source document contains some.
+func TestWriter_NoEmptyElementsRoundTrip(t *testing.T) {
+	var fixtures []string
+	for _, pattern := range []string{
+		"testdata/cii/*/*.xml",
+		"testdata/ubl/*/*.xml",
+		"testdata/peppol/valid/*.xml",
+	} {
+		m, err := filepath.Glob(pattern)
+		if err != nil {
+			t.Fatal(err)
+		}
+		fixtures = append(fixtures, m...)
+	}
+	if len(fixtures) == 0 {
+		t.Fatal("no fixtures found")
+	}
+
+	for _, fixture := range fixtures {
+		t.Run(fixture, func(t *testing.T) {
+			inv, err := ParseXMLFile(fixture)
+			if err != nil {
+				t.Fatalf("Parse failed: %v", err)
+			}
+			var buf bytes.Buffer
+			if err := inv.Write(&buf); err != nil {
+				t.Fatalf("Write failed: %v", err)
+			}
+			for _, p := range emptyElementPaths(t, buf.Bytes()) {
+				if p != ciiHeaderTradeDelivery {
+					t.Errorf("empty element %s (violates PEPPOL-EN16931-R008)", p)
+				}
+			}
+		})
+	}
+}
+
+// TestWriterCII_NoEmptyElementsFromEmptyValues checks that empty values in
+// the model do not produce empty CII elements.
+func TestWriterCII_NoEmptyElementsFromEmptyValues(t *testing.T) {
+	for _, guideline := range []string{SpecEN16931, SpecFacturXExtended} {
+		t.Run(guideline, func(t *testing.T) {
+			inv := &Invoice{
+				SchemaType: CII,
+				GuidelineSpecifiedDocumentContextParameter: guideline,
+				InvoiceNumber:       "INV-001",
+				InvoiceTypeCode:     380,
+				InvoiceDate:         time.Date(2024, 1, 15, 0, 0, 0, 0, time.UTC),
+				InvoiceCurrencyCode: "EUR",
+				Seller: Party{
+					ID:                              []string{""},
+					GlobalID:                        []GlobalID{{Scheme: "0088", ID: ""}},
+					Name:                            "Seller Inc",
+					URIUniversalCommunicationScheme: "EM",
+					PostalAddress:                   &PostalAddress{CountryID: "DE", City: "Berlin"},
+					SpecifiedLegalOrganization:      &SpecifiedLegalOrganization{},
+					VATaxRegistration:               "DE123456789",
+				},
+				Buyer: Party{
+					Name:                       "Buyer GmbH",
+					PostalAddress:              &PostalAddress{CountryID: "DE", City: "Hamburg"},
+					SpecifiedLegalOrganization: &SpecifiedLegalOrganization{Scheme: "0002"},
+				},
+				ShipTo: &Party{ID: []string{""}},
+				AdditionalReferencedDocument: []Document{
+					{IssuerAssignedID: "OBJ-1", TypeCode: "130"},
+				},
+				InvoiceLines: []InvoiceLine{
+					{
+						LineID:                   "1",
+						ItemName:                 "Item",
+						BilledQuantity:           decimal.NewFromInt(1),
+						BilledQuantityUnit:       "C62",
+						NetPrice:                 decimal.NewFromInt(100),
+						Total:                    decimal.NewFromInt(100),
+						TaxCategoryCode:          "S",
+						TaxRateApplicablePercent: decimal.NewFromInt(19),
+					},
+				},
+			}
+			inv.UpdateApplicableTradeTax(nil)
+			inv.UpdateTotals()
+
+			var buf bytes.Buffer
+			if err := inv.Write(&buf); err != nil {
+				t.Fatalf("Write failed: %v", err)
+			}
+			for _, p := range emptyElementPaths(t, buf.Bytes()) {
+				if p != ciiHeaderTradeDelivery {
+					t.Errorf("empty element %s (violates PEPPOL-EN16931-R008)", p)
+				}
+			}
+			if strings.Contains(buf.String(), `schemeID=""`) {
+				t.Errorf("empty schemeID attribute in output")
+			}
+		})
 	}
 }

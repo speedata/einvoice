@@ -14,8 +14,9 @@ import (
 // EN 16931 with additional validation rules required for the PEPPOL network.
 //
 // This method checks business logic rules that can be validated on the
-// Invoice struct. Some PEPPOL rules that require XML structure validation
-// (e.g., PEPPOL-EN16931-R008 for empty elements) are checked during parsing.
+// Invoice struct. PEPPOL rules that require XML structure validation
+// (e.g., PEPPOL-EN16931-R008 for empty elements) are not checked; the
+// writers avoid producing empty elements.
 //
 // Common PEPPOL rules implemented:
 //   - PEPPOL-EN16931-R001: Business process must be provided (BT-23)

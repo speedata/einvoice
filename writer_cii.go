@@ -52,7 +52,9 @@ func writeCIIramIncludedSupplyChainTradeLineItem(invoiceLine *InvoiceLine, inv *
 
 	if invoiceLine.GlobalID != "" { // BT-157
 		gid := stp.CreateElement("ram:GlobalID")
-		gid.CreateAttr("schemeID", invoiceLine.GlobalIDType)
+		if invoiceLine.GlobalIDType != "" {
+			gid.CreateAttr("schemeID", invoiceLine.GlobalIDType)
+		}
 		gid.SetText(invoiceLine.GlobalID)
 	}
 	// BT-155 is optional in EN
@@ -156,17 +158,22 @@ func writeCIIramIncludedSupplyChainTradeLineItem(invoiceLine *InvoiceLine, inv *
 
 	slts := lineItem.CreateElement("ram:SpecifiedLineTradeSettlement")
 
-	// ApplicableTradeTax must come first per CII XSD sequence
-	att := slts.CreateElement("ram:ApplicableTradeTax")
-	// BT-151 must be VAT
-	if invoiceLine.TaxTypeCode == "" {
-		invoiceLine.TaxTypeCode = "VAT"
-	}
+	// ApplicableTradeTax must come first per CII XSD sequence. Lines without
+	// a VAT category (BT-151), such as Extended GROUP sub-line headers, carry
+	// no ApplicableTradeTax; an empty CategoryCode would violate
+	// PEPPOL-EN16931-R008.
+	if invoiceLine.TaxCategoryCode != "" {
+		att := slts.CreateElement("ram:ApplicableTradeTax")
+		// BT-151 must be VAT
+		if invoiceLine.TaxTypeCode == "" {
+			invoiceLine.TaxTypeCode = "VAT"
+		}
 
-	att.CreateElement("ram:TypeCode").SetText(invoiceLine.TaxTypeCode)
-	att.CreateElement("ram:CategoryCode").SetText(invoiceLine.TaxCategoryCode)
-	if invoiceLine.TaxCategoryCode != "O" {
-		att.CreateElement("ram:RateApplicablePercent").SetText(formatPercent(invoiceLine.TaxRateApplicablePercent))
+		att.CreateElement("ram:TypeCode").SetText(invoiceLine.TaxTypeCode)
+		att.CreateElement("ram:CategoryCode").SetText(invoiceLine.TaxCategoryCode)
+		if invoiceLine.TaxCategoryCode != "O" {
+			att.CreateElement("ram:RateApplicablePercent").SetText(formatPercent(invoiceLine.TaxRateApplicablePercent))
+		}
 	}
 
 	// BG-26: Invoice line period (BT-134, BT-135)
@@ -259,11 +266,18 @@ func writeCIIramIncludedSupplyChainTradeLineItem(invoiceLine *InvoiceLine, inv *
 
 func writeCIIParty(inv *Invoice, party *Party, parent *etree.Element, partyType CodePartyType) {
 	for _, id := range party.ID {
-		parent.CreateElement("ram:ID").SetText(id)
+		if id != "" {
+			parent.CreateElement("ram:ID").SetText(id)
+		}
 	}
 	for _, gid := range party.GlobalID {
+		if gid.ID == "" {
+			continue
+		}
 		eGID := parent.CreateElement("ram:GlobalID")
-		eGID.CreateAttr("schemeID", gid.Scheme)
+		if gid.Scheme != "" {
+			eGID.CreateAttr("schemeID", gid.Scheme)
+		}
 		eGID.SetText(gid.ID)
 	}
 
@@ -276,11 +290,16 @@ func writeCIIParty(inv *Invoice, party *Party, parent *etree.Element, partyType 
 		parent.CreateElement("ram:Description").SetText(desc)
 	}
 
-	if slo := party.SpecifiedLegalOrganization; slo != nil {
+	// Omit empty children so the output satisfies PEPPOL-EN16931-R008.
+	if slo := party.SpecifiedLegalOrganization; slo != nil && (slo.ID != "" || slo.TradingBusinessName != "") {
 		sloElt := parent.CreateElement("ram:SpecifiedLegalOrganization")
-		id := sloElt.CreateElement("ram:ID")
-		id.CreateAttr("schemeID", slo.Scheme)
-		id.SetText(slo.ID)
+		if slo.ID != "" {
+			id := sloElt.CreateElement("ram:ID")
+			if slo.Scheme != "" {
+				id.CreateAttr("schemeID", slo.Scheme)
+			}
+			id.SetText(slo.ID)
+		}
 		if slo.TradingBusinessName != "" {
 			sloElt.CreateElement("ram:TradingBusinessName").SetText(slo.TradingBusinessName)
 		}
@@ -338,9 +357,10 @@ func writeCIIParty(inv *Invoice, party *Party, parent *etree.Element, partyType 
 		}
 	}
 
-	// BT-34, BT-49: Electronic address (URI Universal Communication)
-	// Write element if either value or scheme is present
-	if party.URIUniversalCommunication != "" || party.URIUniversalCommunicationScheme != "" {
+	// BT-34, BT-49: Electronic address (URI Universal Communication).
+	// A scheme without an address would produce an empty URIID
+	// (PEPPOL-EN16931-R008), so the address itself is required.
+	if party.URIUniversalCommunication != "" {
 		uuc := parent.CreateElement("ram:URIUniversalCommunication")
 		uriID := uuc.CreateElement("ram:URIID")
 		if party.URIUniversalCommunicationScheme != "" {
@@ -414,7 +434,7 @@ func writeCIIramApplicableHeaderTradeAgreement(inv *Invoice, parent *etree.Eleme
 			}
 			abo.SetText(base64.StdEncoding.EncodeToString(inv.AdditionalReferencedDocument[i].AttachmentBinaryObject))
 		}
-		if inv.AdditionalReferencedDocument[i].TypeCode == "130" {
+		if inv.AdditionalReferencedDocument[i].TypeCode == "130" && inv.AdditionalReferencedDocument[i].ReferenceTypeCode != "" {
 			ard.CreateElement("ram:ReferenceTypeCode").SetText(inv.AdditionalReferencedDocument[i].ReferenceTypeCode)
 		}
 	}
@@ -435,7 +455,12 @@ func writeCIIramApplicableHeaderTradeDelivery(inv *Invoice, parent *etree.Elemen
 	elt := parent.CreateElement("ram:ApplicableHeaderTradeDelivery")
 
 	if inv.ShipTo != nil {
-		writeCIIParty(inv, inv.ShipTo, elt.CreateElement("ram:ShipToTradeParty"), CShipToParty)
+		shipTo := elt.CreateElement("ram:ShipToTradeParty")
+		writeCIIParty(inv, inv.ShipTo, shipTo, CShipToParty)
+		// An empty ship-to party would violate PEPPOL-EN16931-R008.
+		if len(shipTo.ChildElements()) == 0 {
+			elt.RemoveChild(shipTo)
+		}
 	}
 
 	// BT-72: Actual delivery date (BasicWL and above)
@@ -685,9 +710,9 @@ func writeCIIrsmSupplyChainTradeTransaction(inv *Invoice, parent *etree.Element)
 
 func writeCIIrsmExchangedDocumentContext(inv *Invoice, root *etree.Element) {
 	documentContext := root.CreateElement("rsm:ExchangedDocumentContext")
-	// BusinessProcessSpecifiedDocumentContextParameter BT-23 is mandatory in extended, optional otherwise
-	// Only output if it has a value OR if we're in Extended profile (where it's mandatory)
-	if inv.BPSpecifiedDocumentContextParameter != "" || is(levelExtended, inv) {
+	// BT-23: Business process type. Only written when set; an empty ID
+	// would violate PEPPOL-EN16931-R008.
+	if inv.BPSpecifiedDocumentContextParameter != "" {
 		documentContext.CreateElement("ram:BusinessProcessSpecifiedDocumentContextParameter").CreateElement("ram:ID").CreateText(inv.BPSpecifiedDocumentContextParameter)
 	}
 
