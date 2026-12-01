@@ -16,10 +16,11 @@ type Result struct {
 	File       string      `json:"file"`
 	Error      string      `json:"error,omitempty"`
 	Violations []Violation `json:"violations,omitempty"`
+	Warnings   []Violation `json:"warnings,omitempty"`
 	Valid      bool        `json:"valid"`
 }
 
-// Violation represents a business rule violation
+// Violation represents a business rule violation or warning
 type Violation struct {
 	Rule        string   `json:"rule"`
 	Description string   `json:"description,omitempty"`
@@ -102,6 +103,10 @@ func validateInvoice(filename string) Result {
 	// - Seller country for country-specific rules
 	validationErr := invoice.Validate()
 
+	// Warnings ("should" rules) never make an invoice invalid, but they are
+	// reported in both cases.
+	result.Warnings = toViolations(invoice.Warnings())
+
 	if validationErr == nil {
 		result.Valid = true
 		return result
@@ -110,22 +115,31 @@ func validateInvoice(filename string) Result {
 	// Extract violations
 	if ve, ok := validationErr.(*einvoice.ValidationError); ok {
 		result.Valid = false
-		semanticErrors := ve.Violations()
-		result.Violations = make([]Violation, len(semanticErrors))
-		for i, se := range semanticErrors {
-			result.Violations[i] = Violation{
-				Rule:        se.Rule.Code,
-				Fields:      se.Rule.Fields,
-				Description: se.Rule.Description,
-				Text:        se.Text,
-				Location:    se.Location,
-			}
-		}
+		result.Violations = toViolations(ve.Violations())
 	} else {
 		result.Error = fmt.Sprintf("Validation failed: %v", validationErr)
 	}
 
 	return result
+}
+
+// toViolations converts semantic errors of the library into the output
+// representation.
+func toViolations(semanticErrors []einvoice.SemanticError) []Violation {
+	if len(semanticErrors) == 0 {
+		return nil
+	}
+	out := make([]Violation, len(semanticErrors))
+	for i, se := range semanticErrors {
+		out[i] = Violation{
+			Rule:        se.Rule.Code,
+			Fields:      se.Rule.Fields,
+			Description: se.Rule.Description,
+			Text:        se.Text,
+			Location:    se.Location,
+		}
+	}
+	return out
 }
 
 func outputText(result Result, verbose bool) {
@@ -136,11 +150,20 @@ func outputText(result Result, verbose bool) {
 
 	if result.Valid {
 		fmt.Printf("✓ Invoice %s is valid\n", result.Invoice.Number)
-		return
+	} else {
+		fmt.Printf("✗ Invoice %s has %d violation(s):\n", result.Invoice.Number, len(result.Violations))
+		printViolations(result.Violations, verbose)
 	}
 
-	fmt.Printf("✗ Invoice %s has %d violation(s):\n", result.Invoice.Number, len(result.Violations))
-	for _, violation := range result.Violations {
+	if len(result.Warnings) > 0 {
+		fmt.Printf("⚠ %d warning(s):\n", len(result.Warnings))
+		printViolations(result.Warnings, verbose)
+	}
+}
+
+// printViolations writes one entry per violation or warning.
+func printViolations(violations []Violation, verbose bool) {
+	for _, violation := range violations {
 		if verbose {
 			// Verbose mode: show full details
 			fmt.Printf("  - %s: %s\n", violation.Rule, violation.Text)
@@ -187,6 +210,9 @@ The validator automatically detects which rules to apply based on:
 
 All invoices are validated against EN 16931 core rules. Additional validation
 rules (PEPPOL, country-specific) are applied automatically when detected.
+
+Warnings (recommendations such as a line net amount that does not match
+quantity × price) are reported but do not make the invoice invalid.
 
 Options:
   --format string   Output format: text, json (default "text")
