@@ -7,7 +7,7 @@ import (
 func TestValidateBusinessProcessID(t *testing.T) {
 	tests := []struct {
 		name    string
-		id      string
+		id      BusinessProcessID
 		wantErr bool
 	}{
 		{
@@ -85,7 +85,7 @@ func TestValidateBusinessProcessID(t *testing.T) {
 func TestValidatePEPPOLSpecificationID(t *testing.T) {
 	tests := []struct {
 		name    string
-		id      string
+		id      SpecificationID
 		wantErr bool
 	}{
 		{
@@ -138,7 +138,7 @@ func TestValidatePEPPOLSpecificationID(t *testing.T) {
 func TestValidateEASCode(t *testing.T) {
 	tests := []struct {
 		name    string
-		code    string
+		code    EASCode
 		wantErr bool
 	}{
 		{
@@ -270,7 +270,7 @@ func TestUsesPEPPOLBusinessProcess(t *testing.T) {
 
 func TestEASConstants(t *testing.T) {
 	// Test that all EAS constants are in the correct format
-	easCodes := []string{
+	easCodes := []EASCode{
 		EAS0002, EAS0007, EAS0009, EAS0037, EAS0060,
 		EAS0088, EAS0096, EAS0130, EAS0135, EAS0183,
 		EAS0184, EAS0188, EAS0190, EAS0192, EAS0195,
@@ -288,7 +288,7 @@ func TestEASConstants(t *testing.T) {
 	}
 
 	for _, code := range easCodes {
-		t.Run("validate_"+code, func(t *testing.T) {
+		t.Run("validate_"+string(code), func(t *testing.T) {
 			if err := ValidateEASCode(code); err != nil {
 				t.Errorf("EAS constant %q failed validation: %v", code, err)
 			}

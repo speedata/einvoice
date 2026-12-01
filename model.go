@@ -19,7 +19,27 @@ type (
 	CodeDocument int
 	// CodePartyType distinguishes between seller, buyer, ..
 	CodePartyType int
+
+	// SpecificationID is a specification identifier (BT-24), the URN of the
+	// profile the invoice conforms to, such as SpecEN16931 or
+	// SpecXRechnung30.
+	SpecificationID string
+	// BusinessProcessID is a business process type identifier (BT-23), such
+	// as BPPEPPOLBilling01.
+	BusinessProcessID string
+	// EASCode is an Electronic Address Scheme code (scheme of BT-34 and
+	// BT-49), such as EAS0088 for GLN.
+	EASCode string
 )
+
+// String returns the URN.
+func (s SpecificationID) String() string { return string(s) }
+
+// String returns the URN.
+func (b BusinessProcessID) String() string { return string(b) }
+
+// String returns the four-digit code.
+func (e EASCode) String() string { return string(e) }
 
 // Don't change the order. extended > EN16931 > basic > basicwl > minimum.
 const (
@@ -67,17 +87,17 @@ func (cp CodeProfileType) ToProfileName() string {
 	case CProfileUnknown:
 		return "Unknown"
 	case CProfileXRechnung:
-		return SpecXRechnung30
+		return string(SpecXRechnung30)
 	case CProfileExtended:
-		return SpecFacturXExtended
+		return string(SpecFacturXExtended)
 	case CProfileEN16931:
-		return SpecEN16931
+		return string(SpecEN16931)
 	case CProfileBasic:
-		return SpecFacturXBasic
+		return string(SpecFacturXBasic)
 	case CProfileBasicWL:
-		return SpecFacturXBasicWL
+		return string(SpecFacturXBasicWL)
 	case CProfileMinimum:
-		return SpecFacturXMinimum
+		return string(SpecFacturXMinimum)
 	default:
 		return "unknown"
 	}
@@ -168,7 +188,7 @@ type Party struct {
 	DefinedTradeContact             []DefinedTradeContact       // BG-9
 	Description                     string                      // BT-33
 	URIUniversalCommunication       string                      // BT-34, BT-49
-	URIUniversalCommunicationScheme string                      // BT-34, BT-49
+	URIUniversalCommunicationScheme EASCode                     // BT-34, BT-49
 	PostalAddress                   *PostalAddress              // BG-5, BG-8
 	SpecifiedLegalOrganization      *SpecifiedLegalOrganization // BT-30, BT-47, BT-61
 	VATaxRegistration               string                      // BT-31, BT-48, BT-63
@@ -351,11 +371,11 @@ type ReferencedDocument struct {
 
 // Invoice is the main element of the e-invoice.
 type Invoice struct {
-	GuidelineSpecifiedDocumentContextParameter string                       // BT-24 (Specification identifier URN)
+	GuidelineSpecifiedDocumentContextParameter SpecificationID              // BT-24 (Specification identifier URN)
 	DespatchAdviceReferencedDocument           string                       // BT-16
 	ReceivingAdviceReferencedDocument          string                       // BT-15
 	BuyerReference                             string                       // BT-10
-	BPSpecifiedDocumentContextParameter        string                       // BT-23
+	BPSpecifiedDocumentContextParameter        BusinessProcessID            // BT-23
 	PayeeTradeParty                            *Party                       // BG-10
 	PaymentMeans                               []PaymentMeans               // BG-16
 	BillingSpecifiedPeriodStart                time.Time                    // BT-73

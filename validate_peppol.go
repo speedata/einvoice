@@ -285,7 +285,7 @@ func (inv *Invoice) validatePEPPOLLineReferences() {
 
 // peppolProfileProcesses are the business processes (BT-23) for which
 // $profile in PEPPOL-EN16931-UBL.sch is '01' or '02'.
-var peppolProfileProcesses = map[string]bool{
+var peppolProfileProcesses = map[BusinessProcessID]bool{
 	BPPEPPOLBilling01:                         true,
 	"urn:peppol:france:billing:regulated":     true,
 	"urn:peppol:france:billing:non-regulated": true,

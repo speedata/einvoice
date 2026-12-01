@@ -315,7 +315,7 @@ func (inv *Invoice) isEN16931Compliant() bool {
 		return false
 	}
 
-	urn := inv.GuidelineSpecifiedDocumentContextParameter
+	urn := string(inv.GuidelineSpecifiedDocumentContextParameter)
 	// Check for EN 16931 compliance indicators
 	return strings.Contains(urn, "en16931") || strings.Contains(urn, "factur-x") || strings.Contains(urn, "zugferd")
 }

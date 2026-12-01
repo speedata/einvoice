@@ -368,8 +368,8 @@ func TestWriter_NoEmptyElementsRoundTrip(t *testing.T) {
 // TestWriterCII_NoEmptyElementsFromEmptyValues checks that empty values in
 // the model do not produce empty CII elements.
 func TestWriterCII_NoEmptyElementsFromEmptyValues(t *testing.T) {
-	for _, guideline := range []string{SpecEN16931, SpecFacturXExtended} {
-		t.Run(guideline, func(t *testing.T) {
+	for _, guideline := range []SpecificationID{SpecEN16931, SpecFacturXExtended} {
+		t.Run(string(guideline), func(t *testing.T) {
 			inv := &Invoice{
 				SchemaType: CII,
 				GuidelineSpecifiedDocumentContextParameter: guideline,

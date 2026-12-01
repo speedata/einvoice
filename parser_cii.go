@@ -57,7 +57,7 @@ func parseCIIParty(tradeParty *cxpath.Context) Party {
 	// BT-34, BT-49: Electronic address with scheme
 	adr.URIUniversalCommunication = tradeParty.Eval("ram:URIUniversalCommunication/ram:URIID").String()
 	if adr.URIUniversalCommunication != "" {
-		adr.URIUniversalCommunicationScheme = tradeParty.Eval("ram:URIUniversalCommunication/ram:URIID/@schemeID").String()
+		adr.URIUniversalCommunicationScheme = EASCode(tradeParty.Eval("ram:URIUniversalCommunication/ram:URIID/@schemeID").String())
 	}
 
 	if tradeParty.Eval("count(ram:SpecifiedLegalOrganization) > 0").Bool() {
@@ -140,10 +140,10 @@ func parseCII(ctx *cxpath.Context) (*Invoice, error) {
 func parseCIIExchangedDocumentContext(ctx *cxpath.Context, inv *Invoice) error {
 	// Store the raw URN value (BT-24 - Specification identifier)
 	nc := ctx.Eval("ram:GuidelineSpecifiedDocumentContextParameter").Eval("ram:ID")
-	inv.GuidelineSpecifiedDocumentContextParameter = nc.String()
+	inv.GuidelineSpecifiedDocumentContextParameter = SpecificationID(nc.String())
 
 	// Store the business process identifier (BT-23)
-	inv.BPSpecifiedDocumentContextParameter = ctx.Eval("ram:BusinessProcessSpecifiedDocumentContextParameter/ram:ID").String()
+	inv.BPSpecifiedDocumentContextParameter = BusinessProcessID(ctx.Eval("ram:BusinessProcessSpecifiedDocumentContextParameter/ram:ID").String())
 
 	return nil
 }
