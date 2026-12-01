@@ -261,6 +261,12 @@ func writeCIIramIncludedSupplyChainTradeLineItem(invoiceLine *InvoiceLine, inv *
 	if invoiceLine.AdditionalReferencedDocumentID != "" {
 		addDoc := slts.CreateElement("ram:AdditionalReferencedDocument")
 		addDoc.CreateElement("ram:IssuerAssignedID").SetText(invoiceLine.AdditionalReferencedDocumentID)
+		if tc := invoiceLine.AdditionalReferencedDocumentTypeCode; tc != "" {
+			addDoc.CreateElement("ram:TypeCode").SetText(tc)
+		}
+		if rtc := invoiceLine.AdditionalReferencedDocumentRefTypeCode; rtc != "" {
+			addDoc.CreateElement("ram:ReferenceTypeCode").SetText(rtc)
+		}
 	}
 }
 
