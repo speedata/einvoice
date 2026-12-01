@@ -152,9 +152,20 @@ Output validation results as JSON (useful for automation and CI/CD):
 einvoice validate --format json invoice.xml
 ```
 
+Warnings ("should" rules) are listed after the violations, or in the
+`warnings` array of the JSON output. They do not make an invoice invalid.
+One example is BR-USER-05, reported when an invoice line net amount does not
+match quantity × price ÷ base quantity ± line allowances/charges:
+
+```
+✓ Invoice 906 is valid
+⚠ 1 warning(s):
+  - BR-USER-05 (BT-131): Line 1: Invoice line net amount 9.17 does not match calculated 9.13 (qty 0.083 × price 110 / baseQty 1 + charges 0 - allowances 0)
+```
+
 ### Exit Codes
 
-- `0` - Invoice is valid (no violations)
+- `0` - Invoice is valid (no violations; warnings may still be reported)
 - `1` - Error occurred (file not found, parse error, etc.)
 - `2` - Invoice has validation violations
 
