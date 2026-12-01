@@ -11,13 +11,23 @@ import (
 	"github.com/beevik/etree"
 )
 
+// ublCreditNoteTypeCodes are the document type codes (BT-3) that EN 16931
+// allows in cbc:CreditNoteTypeCode (BR-CL-01, EN16931-UBL-codes.sch). Code
+// 81 is also allowed in cbc:InvoiceTypeCode, but PEPPOL BIS Billing 3.0
+// accepts it only in a CreditNote (PEPPOL-EN16931-P0100, P0101).
+var ublCreditNoteTypeCodes = map[CodeDocument]bool{
+	81: true, 83: true, 261: true, 262: true, 296: true, 308: true,
+	381: true, 396: true, 420: true, 458: true, 502: true, 503: true,
+	532: true,
+}
+
 // writeUBL writes an invoice in UBL 2.1 format (Invoice or CreditNote).
 // The document type is determined by the InvoiceTypeCode.
 func writeUBL(inv *Invoice, writer io.Writer) error {
 	doc := etree.NewDocument()
 
-	// Determine if this is a CreditNote (type code 381) or Invoice
-	isCreditNote := inv.InvoiceTypeCode == 381
+	// Credit note type codes are written as CreditNote, all others as Invoice
+	isCreditNote := ublCreditNoteTypeCodes[inv.InvoiceTypeCode]
 
 	var root *etree.Element
 	var rootNS string
