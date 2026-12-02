@@ -22,6 +22,8 @@ Releases up to v0.0.20 are described in the
 - The CII parser and writer keep TypeCode and ReferenceTypeCode of the
   line document reference (BT-128) (#203).
 - `einvoice validate` shows warnings in text and JSON output (#205).
+- `einvoice version` prints the version. GitHub releases contain
+  binaries for Linux, macOS (signed and notarized) and Windows.
 - Package documentation with an overview and runnable examples for
   reading, validating, building and converting invoices (#212).
 - Validation of the EN 16931 code lists (BR-CL-01 to BR-CL-26) on the

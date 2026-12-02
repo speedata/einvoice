@@ -27,3 +27,7 @@ testdata/peppol-testsuite/
 # OS
 .DS_Store
 Thumbs.db
+
+# Build and release artifacts (rake build, rake dist)
+/bin
+/dist

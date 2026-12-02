@@ -4,7 +4,13 @@ package main
 import (
 	"fmt"
 	"os"
+	"runtime/debug"
 )
+
+// Version is set at build time with
+// -ldflags "-X main.Version=...". Without it, version() falls back to the
+// module version recorded by go install.
+var Version = ""
 
 const (
 	exitOK         = 0 // Success
@@ -31,6 +37,9 @@ func run() int {
 		return runValidate(os.Args[2:])
 	case "info":
 		return runInfo(os.Args[2:])
+	case "version", "-version", "--version":
+		fmt.Println("einvoice", version())
+		return exitOK
 	default:
 		fmt.Fprintf(os.Stderr, "Error: unknown command %q\n", subcommand)
 		usage()
@@ -44,7 +53,20 @@ func usage() {
 Commands:
   info        Display detailed information about an electronic invoice
   validate    Validate an electronic invoice against EN 16931 business rules
+  version     Print the version
 
 Use "einvoice <command> --help" for more information about a command.
 `)
+}
+
+// version returns the version set at build time, the module version
+// recorded by go install, or "dev".
+func version() string {
+	if Version != "" {
+		return Version
+	}
+	if info, ok := debug.ReadBuildInfo(); ok && info.Main.Version != "" && info.Main.Version != "(devel)" {
+		return info.Main.Version
+	}
+	return "dev"
 }

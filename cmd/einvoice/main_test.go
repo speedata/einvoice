@@ -24,6 +24,11 @@ func TestRun(t *testing.T) {
 			wantExit: exitError,
 		},
 		{
+			name:     "version",
+			args:     []string{"einvoice", "version"},
+			wantExit: exitOK,
+		},
+		{
 			name:     "validate command exists",
 			args:     []string{"einvoice", "validate"},
 			wantExit: exitError, // Will fail because no file argument, but tests command exists
