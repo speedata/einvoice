@@ -310,3 +310,12 @@ func TestPEPPOLConstants(t *testing.T) {
 		}
 	})
 }
+
+func TestProfileURNPEPPOL(t *testing.T) {
+	if !IsProfileURN(SpecPEPPOLBilling30) {
+		t.Error("IsProfileURN(SpecPEPPOLBilling30) = false, want true")
+	}
+	if got := ProfileName(SpecPEPPOLBilling30); got != "PEPPOL BIS Billing 3.0" {
+		t.Errorf("ProfileName(SpecPEPPOLBilling30) = %q, want %q", got, "PEPPOL BIS Billing 3.0")
+	}
+}

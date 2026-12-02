@@ -22,6 +22,8 @@ Releases up to v0.0.20 are described in the
 - The CII parser and writer keep TypeCode and ReferenceTypeCode of the
   line document reference (BT-128) (#203).
 - `einvoice validate` shows warnings in text and JSON output (#205).
+- Package documentation with an overview and runnable examples for
+  reading, validating, building and converting invoices (#212).
 - Validation of the EN 16931 code lists (BR-CL-01 to BR-CL-26) on the
   XML tree of parsed invoices, generated from the CEN schematron. Not
   applied to the Extended profile (#208).
@@ -47,6 +49,8 @@ Releases up to v0.0.20 are described in the
   (#204).
 - PEPPOL-EN16931-R002 allows several notes when seller and buyer are
   German (#203).
+- `Note.String()` and `TradeTax.String()` output English text and
+  separate the exemption reason (#212).
 - go.mod no longer contains golangci-lint as a tool dependency, which
   removes about 200 indirect dependencies from the module graph of
   projects using this library (#207).
@@ -57,9 +61,12 @@ Releases up to v0.0.20 are described in the
   `CodeProfileType.ToProfileName()` (#216). Use the BT-24 helpers
   (`ProfileLevel()`, `IsBasic()`, ...) and `ProfileName()` instead.
 - **Breaking:** `EAS0183` (#216). Use `EAS0135`.
+- **Breaking:** `ErrWrite`, which was never returned (#212).
 
 ### Fixed
 
+- `ProfileName()` and `IsProfileURN()` recognize
+  `SpecPEPPOLBilling30` (#212).
 - The CII writer no longer writes empty elements and empty `schemeID`
   attributes (PEPPOL-EN16931-R008). The CII parser skips empty party
   IDs, global IDs, legal organizations and ship-to parties (#202).

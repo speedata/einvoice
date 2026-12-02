@@ -9,7 +9,6 @@ import (
 )
 
 var percentageRE = regexp.MustCompile(`^(.*?)\.?0+$`)
-var ErrWrite = errors.New("creating the XML failed")
 
 // Profile level constants for writer
 // These match the ProfileLevel() return values in model.go

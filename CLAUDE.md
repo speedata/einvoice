@@ -78,7 +78,7 @@ Helper methods: `IsMinimum()`, `IsBasicWL()`, `IsBasic()`, `IsEN16931()`, `IsExt
   - Date format: ISO 8601 (2006-01-02)
   - Namespace handling: Direct `cac:` and `cbc:` prefixes (no document prefix concatenation)
 - Format auto-detection: Automatically recognizes CII or UBL based on root element
-- Automatically validates business rules during parsing
+- Parsing does not validate; callers run `Validate()` afterwards
 
 **Calculation (`calculate.go`)**
 - `UpdateApplicableTradeTax(exemptReason)`: Recalculates VAT breakdown from line items and document-level allowances/charges per BR-45
@@ -130,7 +130,7 @@ Each validation file contains a single method (e.g., `validateVATStandard()`) wi
 - Public: `Invoice.HasWarnings() bool` - Checks if warnings exist
 - Private: `Invoice.violations` field - use `Validate()` accessor
 - Private: `Invoice.warnings` field - use `Warnings()` accessor
-- Automatically runs during parsing; call explicitly when building invoices programmatically
+- Not run during parsing; call it explicitly for parsed and for programmatically built invoices
 
 **Warnings vs Errors:**
 - Errors ("muss"/"must"): Hard requirement violations that fail validation

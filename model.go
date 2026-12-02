@@ -37,6 +37,7 @@ func (b BusinessProcessID) String() string { return string(b) }
 // String returns the four-digit code.
 func (e EASCode) String() string { return string(e) }
 
+// String returns the name of the syntax, e.g. "UBL".
 func (cp CodeSchemaType) String() string {
 	switch cp {
 	case CII:
@@ -94,8 +95,9 @@ type Note struct {
 	SubjectCode string // BT-21
 }
 
+// String returns the subject code and the text of the note, for debugging.
 func (n Note) String() string {
-	return fmt.Sprintf("Notiz %s - %q", n.SubjectCode, n.Text)
+	return fmt.Sprintf("Note %s - %q", n.SubjectCode, n.Text)
 }
 
 // GlobalID stores a ISO/EIC 6523 encoded ID.
@@ -278,6 +280,8 @@ type TradeTax struct {
 	DueDateTypeCode     string          // BT-8
 }
 
+// String returns a summary of the VAT breakdown, for debugging: basis
+// amount, rate, calculated amount, category code and exemption reason.
 func (tt TradeTax) String() string {
 	var builder strings.Builder
 
@@ -290,6 +294,7 @@ func (tt TradeTax) String() string {
 	builder.WriteString(tt.CategoryCode)
 
 	if tt.ExemptionReason != "" {
+		builder.WriteString(", exemption reason ")
 		builder.WriteString(tt.ExemptionReason)
 	}
 
