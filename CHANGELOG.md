@@ -3,13 +3,20 @@
 All notable changes to this project are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
-Until 1.0, minor and patch releases may contain breaking changes; they
-are marked with **Breaking** and come with a migration hint.
+Until 1.0 there is no compatibility promise. From 0.1.0 on, patch
+releases (0.1.x) contain no breaking changes; breaking changes increase
+the minor version. They are marked with **Breaking** and come with a
+migration hint.
 
 Releases up to v0.0.20 are described in the
 [GitHub releases](https://github.com/speedata/einvoice/releases).
 
 ## [Unreleased]
+
+## [0.1.0] - 2026-12-02
+
+This release consolidates the API towards 1.0 and contains breaking
+changes; see the entries marked **Breaking** for migration hints.
 
 ### Added
 
@@ -158,7 +165,8 @@ Releases up to v0.0.20 are described in the
   parsed invoices only (#158).
 - PDF extraction for ZUGFeRD 2.01 PDFs with header version 1.3 (#142).
 
-[Unreleased]: https://github.com/speedata/einvoice/compare/v0.0.23...HEAD
+[Unreleased]: https://github.com/speedata/einvoice/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/speedata/einvoice/compare/v0.0.23...v0.1.0
 [0.0.23]: https://github.com/speedata/einvoice/compare/v0.0.22...v0.0.23
 [0.0.22]: https://github.com/speedata/einvoice/compare/v0.0.21...v0.0.22
 [0.0.21]: https://github.com/speedata/einvoice/compare/v0.0.20...v0.0.21
