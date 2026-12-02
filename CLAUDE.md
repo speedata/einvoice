@@ -106,13 +106,13 @@ The validation logic is split across multiple focused files for maintainability.
 - `validate_vat_ipsi.go`: IPSI (Ceuta/Melilla) validations (BR-IP-1 to BR-IP-10)
 - `validate_vat_notsubject.go`: Not subject to VAT validations (BR-O-1 to BR-O-14)
 - `validate_peppol.go`: PEPPOL BIS Billing 3.0 validations (PEPPOL-EN16931-R*)
-- `validate_syntax.go`: EN 16931 syntax-binding rules (CII-SR-*/CII-DT-* for CII, UBL-SR-*/UBL-CR-*/UBL-DT-* for UBL)
-  - These rules forbid XML elements/attributes without an EN 16931 mapping; they run on the XML tree, not the semantic model
-  - Rule tables are generated from the CEN schematron into `rules/cii_syntax.go` and `rules/ubl_syntax.go` (see `rules/generate.go`)
-  - The parser stashes the document tree; the first `Validate()` call evaluates the rules lazily and releases the tree
+- `validate_syntax.go`: EN 16931 syntax-binding rules (CII-SR-*/CII-DT-* for CII, UBL-SR-*/UBL-CR-*/UBL-DT-* for UBL) and code list rules (BR-CL-*)
+  - The syntax-binding rules forbid XML elements/attributes without an EN 16931 mapping; the code list rules check coded values against the code lists inlined in the schematron. Both run on the XML tree, not the semantic model, so they only apply to parsed invoices
+  - Rule tables are generated from the CEN schematron into `rules/cii_syntax.go`, `rules/ubl_syntax.go`, `rules/cii_codes.go` and `rules/ubl_codes.go` (see `rules/generate.go`)
+  - The parser stashes the document tree and the rule sets (one per schematron pattern); the first `Validate()` call evaluates the rules lazily and releases the tree
   - Schematron semantics: per rule set, each node is checked only against the first rule whose context matches ("first match wins")
-  - Not applied to the Extended profile (only "conformant" to EN 16931, deliberately allows more elements)
-  - Requires goxpath >= v1.0.16 (earlier versions mishandled self::, preceding:: and prefixed wildcards; speedata/goxpath#2, #3, #4)
+  - Not applied to the Extended profile (only "conformant" to EN 16931, deliberately allows more elements and codes)
+  - Requires goxpath >= v1.0.23 (earlier versions mishandled self::, preceding:: and prefixed wildcards, speedata/goxpath#2, #3, #4, and compared nodes with true()/false() by their effective boolean value, speedata/goxpath#14)
 
 Each validation file contains a single method (e.g., `validateVATStandard()`) with comprehensive documentation explaining:
 - The tax category purpose and requirements
@@ -155,6 +155,7 @@ Package structure:
 - `custom.go`: Custom rules and aliases (manual)
 - `en16931.go`: Generated rule constants (auto-generated)
 - `cii_syntax.go`, `ubl_syntax.go`: Generated executable syntax-binding rule tables with context/test XPath expressions (auto-generated via `--syntax-pattern` mode of genrules)
+- `cii_codes.go`, `ubl_codes.go`: Generated executable code list rule tables (BR-CL-*), same mode, patterns `EN16931-Codes` and `Codesmodel`
 - `generate.go`: go:generate directives (manual)
 
 Rule naming: `BR-01` → `rules.BR1`, `BR-S-08` → `rules.BRS8`, `BR-CO-14` → `rules.BRCO14`

@@ -167,10 +167,10 @@ func TestSyntaxExtendedProfileSkipped(t *testing.T) {
 	}
 }
 
-// TestSyntaxRulesEvaluate guards the generated rule tables against XPath
-// expressions the evaluator cannot handle: every context and every test must
-// evaluate without error. Silent evaluation errors would turn into silent
-// false negatives at runtime.
+// TestSyntaxRulesEvaluate guards the generated rule tables (syntax binding
+// and code lists) against XPath expressions the evaluator cannot handle:
+// every context and every test must evaluate without error. Silent
+// evaluation errors would turn into silent false negatives at runtime.
 func TestSyntaxRulesEvaluate(t *testing.T) {
 	cases := []struct {
 		name     string
@@ -201,6 +201,10 @@ func TestSyntaxRulesEvaluate(t *testing.T) {
 			rules: rules.UBLSyntaxRules,
 		},
 	}
+	// The code list rules use the same documents and namespaces.
+	cases = append(cases, cases[0], cases[1])
+	cases[2].name, cases[2].rules = "CII codes", rules.CIICodeRules
+	cases[3].name, cases[3].rules = "UBL codes", rules.UBLCodeRules
 
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

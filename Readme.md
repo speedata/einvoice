@@ -193,6 +193,8 @@ fi
   - **UBL 2.1** (Invoice and CreditNote)
 * Intelligent validation with auto-detection:
   - **EN 16931 Core Rules**: BR-1 to BR-65, BR-CO-*, BR-DEC-*
+  - **EN 16931 Code Lists**: BR-CL-* (parsed invoices)
+  - **EN 16931 Syntax Binding**: CII-SR-*, CII-DT-*, UBL-SR-*, UBL-CR-*, UBL-DT-* (parsed invoices)
   - **VAT Category Rules**: BR-S-*, BR-AE-*, BR-E-*, BR-Z-*, BR-G-*, BR-IC-*, BR-IG-*, BR-IP-*, BR-O-*
   - **PEPPOL BIS Billing 3.0**: Auto-detected and validated (PEPPOL-EN16931-R*)
   - Single `Validate()` method handles all rule sets automatically

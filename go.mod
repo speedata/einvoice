@@ -8,7 +8,7 @@ require (
 	github.com/shopspring/decimal v1.6.0
 	github.com/speedata/cxpath v0.0.14
 	github.com/speedata/goxml v1.0.12
-	github.com/speedata/goxpath v1.0.22
+	github.com/speedata/goxpath v1.0.23
 	github.com/speedata/pdfdisassembler v0.0.9
 	golang.org/x/term v0.48.0
 )

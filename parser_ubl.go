@@ -43,8 +43,8 @@ func parseUBL(ctx *cxpath.Context) (*Invoice, error) {
 	ctx.SetNamespace("cn", nsUBLCreditNote)
 	ctx.SetNamespace("cac", nsUBLCAC)
 	ctx.SetNamespace("cbc", nsUBLCBC)
-	// The syntax-binding rules (rules.UBLSyntaxRules) use "ubl" for the
-	// Invoice namespace
+	// The syntax-binding and code list rules (rules.UBLSyntaxRules,
+	// rules.UBLCodeRules) use "ubl" for the Invoice namespace
 	ctx.SetNamespace("ubl", nsUBLInvoice)
 
 	// Get root element after namespace setup
@@ -93,10 +93,10 @@ func parseUBL(ctx *cxpath.Context) (*Invoice, error) {
 	}
 
 	// Stash the tree for the UBL syntax-binding rules (UBL-SR-*, UBL-CR-*,
-	// UBL-DT-*); the first Validate() call evaluates them and releases the
-	// tree.
+	// UBL-DT-*) and the code list rules (BR-CL-*); the first Validate() call
+	// evaluates them and releases the tree.
 	inv.syntaxRoot = root
-	inv.syntaxRules = rules.UBLSyntaxRules
+	inv.syntaxRuleSets = [][]rules.SyntaxRule{rules.UBLSyntaxRules, rules.UBLCodeRules}
 
 	return inv, nil
 }

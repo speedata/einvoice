@@ -42,8 +42,8 @@ type Rule struct {
 }
 
 // SyntaxRule represents one schematron rule from the EN 16931 syntax-binding
-// patterns (CII-SR-*/CII-DT-* for CII, UBL-SR-*/UBL-CR-*/UBL-DT-* for UBL).
-// The Context is an XPath expression selecting the nodes the asserts apply to.
+// patterns (CII-SR-*/CII-DT-* for CII, UBL-SR-*/UBL-CR-*/UBL-DT-* for UBL) or
+// the code list patterns (BR-CL-*). The Context is an XPath expression selecting the nodes the asserts apply to.
 // Rules of one pattern follow schematron semantics: for each node, only the
 // first rule whose context matches is evaluated ("first match wins").
 type SyntaxRule struct {
