@@ -28,6 +28,9 @@ testdata/peppol-testsuite/
 .DS_Store
 Thumbs.db
 
-# Build and release artifacts (rake build, rake dist)
+# Build artifacts (rake build, rake crossbuild, rake archives)
 /bin
 /dist
+
+# Local release tasks of the maintainer (signing, notarization, GitHub release)
+/rakelib/dist.rake

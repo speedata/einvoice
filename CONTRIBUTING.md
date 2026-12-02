@@ -142,22 +142,6 @@ go vet ./...
 go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 ./...
 ```
 
-## Releasing
-
-Releases are made by the maintainers on macOS, because the macOS
-binaries are signed and notarized:
-
-1. Merge a PR that moves the `Unreleased` entries in
-   [CHANGELOG.md](CHANGELOG.md) to a section for the new version.
-2. On an up-to-date `main`, run `rake release`. It suggests the version
-   from the changelog, builds the command line tool for all platforms,
-   signs and notarizes the macOS binaries, tags the release and
-   publishes it on GitHub with the changelog section as release notes.
-
-`rake -T` lists the individual steps (`rake dist` builds without
-publishing). The signing identity and the notarytool keychain profile
-can be overridden with `SIGNING_IDENTITY` and `NOTARY_PROFILE`.
-
 ## Questions?
 
 - **Bug reports:** Open an issue with reproduction steps
