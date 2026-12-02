@@ -14,6 +14,10 @@ This library will be used to read, write and verify electronic invoices (XML) wh
 
 ## Usage
 
+The [package documentation](https://pkg.go.dev/github.com/speedata/einvoice)
+describes the API and has runnable examples for reading, validating,
+building and converting invoices.
+
 ```go
 invoice, err := einvoice.ParseXMLFile(filename)
 if err != nil {

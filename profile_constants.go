@@ -134,7 +134,8 @@ func IsProfileURN(urn SpecificationID) bool {
 	case SpecFacturXMinimum, SpecFacturXBasicWL, SpecFacturXBasic, SpecFacturXBasicAlt, SpecFacturXExtended,
 		SpecZUGFeRDMinimum, SpecZUGFeRDBasic, SpecZUGFeRDExtended,
 		SpecEN16931,
-		SpecXRechnung20, SpecXRechnung21, SpecXRechnung22, SpecXRechnung23, SpecXRechnung30:
+		SpecXRechnung20, SpecXRechnung21, SpecXRechnung22, SpecXRechnung23, SpecXRechnung30,
+		SpecPEPPOLBilling30:
 		return true
 	default:
 		return false
@@ -174,6 +175,8 @@ func ProfileName(urn SpecificationID) string {
 		return "XRechnung 2.3"
 	case SpecXRechnung30:
 		return "XRechnung 3.0"
+	case SpecPEPPOLBilling30:
+		return "PEPPOL BIS Billing 3.0"
 	default:
 		return "Unknown"
 	}
