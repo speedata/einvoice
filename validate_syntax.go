@@ -10,8 +10,9 @@ import (
 	"github.com/speedata/goxpath"
 )
 
-// validateSyntaxRules evaluates the EN 16931 syntax-binding rules
-// (CII-SR-*/CII-DT-* or UBL-SR-*/UBL-CR-*/UBL-DT-*) against the XML tree.
+// validateSyntaxRules evaluates one set of rules of an EN 16931 schematron
+// pattern against the XML tree: the syntax-binding rules (CII-SR-*/CII-DT-*
+// or UBL-SR-*/UBL-CR-*/UBL-DT-*) or the code list rules (BR-CL-*).
 //
 // These rules restrict the UN/CEFACT and UBL vocabularies to the subset used
 // by the EN 16931 semantic model: elements and attributes without a mapping to
@@ -20,6 +21,11 @@ import (
 // run during parsing while the document tree is still available. Findings are
 // stored in inv.syntaxViolations / inv.syntaxWarnings; Validate() surfaces
 // them through the regular violations/warnings API.
+//
+// The code list rules check coded values (currency, country, VAT category,
+// unit, scheme identifiers, ...) against the code lists inlined in the
+// schematron. They cover values the parser drops as well, such as the
+// currencyID of every amount in UBL.
 //
 // The rules follow schematron semantics: within the rule set, each node is
 // checked only against the first rule whose context matches ("first match

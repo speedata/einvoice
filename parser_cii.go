@@ -125,13 +125,15 @@ func parseCII(ctx *cxpath.Context) (*Invoice, error) {
 		return nil, err
 	}
 
-	// Stash the tree for the CII syntax-binding rules (CII-SR-*, CII-DT-*);
-	// the first Validate() call evaluates them and releases the tree.
+	// Stash the tree for the CII syntax-binding rules (CII-SR-*, CII-DT-*)
+	// and the code list rules (BR-CL-*); the first Validate() call
+	// evaluates them and releases the tree.
 	// The Extended profile is only "conformant" to EN 16931 and deliberately
-	// allows elements the syntax binding forbids, so it is not checked.
+	// allows elements the syntax binding forbids and codes outside the
+	// EN 16931 code lists, so it is not checked.
 	if !inv.IsExtended() {
 		inv.syntaxRoot = root
-		inv.syntaxRules = rules.CIISyntaxRules
+		inv.syntaxRuleSets = [][]rules.SyntaxRule{rules.CIISyntaxRules, rules.CIICodeRules}
 	}
 
 	return inv, nil

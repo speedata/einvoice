@@ -22,6 +22,9 @@ Releases up to v0.0.20 are described in the
 - The CII parser and writer keep TypeCode and ReferenceTypeCode of the
   line document reference (BT-128) (#203).
 - `einvoice validate` shows warnings in text and JSON output (#205).
+- Validation of the EN 16931 code lists (BR-CL-01 to BR-CL-26) on the
+  XML tree of parsed invoices, generated from the CEN schematron. Not
+  applied to the Extended profile (#208).
 
 ### Changed
 
@@ -62,6 +65,9 @@ Releases up to v0.0.20 are described in the
   IDs, global IDs, legal organizations and ship-to parties (#202).
 - A preceding invoice reference (BG-3) without issue date (BT-26) is
   written without `FormattedIssueDateTime` instead of `00010101`.
+- UBL-SR-30 and UBL-SR-31 are reported for allowances and charges
+  respectively; before, allowances were checked as charges
+  (goxpath v1.0.23, speedata/goxpath#14).
 
 ## [0.0.23] - 2026-10-19
 

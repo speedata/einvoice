@@ -59,6 +59,10 @@ genrules \
   --output rules/cii_syntax.go
 ```
 
+The same mode generates the code list rules (BR-CL-*) from the patterns
+`EN16931-Codes` (CII) and `Codesmodel` (UBL) into `rules/cii_codes.go` and
+`rules/ubl_codes.go`.
+
 Use the *preprocessed* schematron files here: their contexts are concrete
 (no abstract patterns) and contain no `<let>` variables. Rule contexts are
 XSLT match patterns and are rewritten to XPath at generate time (relative
