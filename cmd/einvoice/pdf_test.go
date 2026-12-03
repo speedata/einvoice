@@ -5,44 +5,64 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"strconv"
 	"testing"
 )
 
 // embeddedFile describes one attachment to embed in a synthetic test PDF.
 type embeddedFile struct {
-	name    string
-	content string
+	name           string
+	content        string
+	afRelationship string // /AFRelationship of the file specification, omitted if empty
 }
 
-// buildTestPDF assembles a minimal, valid PDF/A-3-style document with the
-// given files embedded in the catalog's EmbeddedFiles name tree. When nested
-// is true the name tree uses an intermediate /Kids node to exercise the
-// recursive walk in collectEmbeddedFiles. When files is empty the catalog has
-// no /Names entry at all (a plain PDF without attachments).
+// testPDF describes a synthetic test PDF.
+type testPDF struct {
+	files []embeddedFile
+	// nested makes the name tree use an intermediate /Kids node to exercise
+	// the recursive walk of the EmbeddedFiles name tree.
+	nested bool
+	// associated lists all file specifications in the catalog's /AF array.
+	associated bool
+	// xmp is the content of the catalog's /Metadata stream, omitted if empty.
+	xmp string
+}
+
+// buildTestPDF assembles a minimal PDF/A-3-style document with the given
+// files embedded in the catalog's EmbeddedFiles name tree. When files is
+// empty the catalog has no /Names entry at all (a plain PDF without
+// attachments).
 func buildTestPDF(files []embeddedFile, nested bool) []byte {
+	return buildPDF(testPDF{files: files, nested: nested})
+}
+
+func buildPDF(p testPDF) []byte {
 	var buf bytes.Buffer
+	files := p.files
 
 	// Object numbering:
 	//   1 Catalog, 2 Pages, then for each file a Filespec and an EmbeddedFile
-	//   stream, then optionally name-tree nodes.
+	//   stream, then optionally name-tree nodes and the metadata stream.
 	numObjs := 2 + len(files)*2
 	if len(files) > 0 {
 		numObjs++ // leaf node holding the /Names array
-		if nested {
+		if p.nested {
 			numObjs++ // intermediate node holding /Kids
 		}
+	}
+	metadataObj := 0
+	if p.xmp != "" {
+		numObjs++
+		metadataObj = numObjs
 	}
 	offsets := make([]int, numObjs+1)
 
 	writeObj := func(n int, body string) {
 		offsets[n] = buf.Len()
-		buf.WriteString(strconv.Itoa(n) + " 0 obj\n" + body + "\nendobj\n")
+		fmt.Fprintf(&buf, "%d 0 obj\n%s\nendobj\n", n, body)
 	}
 	writeStream := func(n int, dict string, content string) {
 		offsets[n] = buf.Len()
-		buf.WriteString(strconv.Itoa(n) + " 0 obj\n<< " + dict +
-			" /Length " + strconv.Itoa(len(content)) + " >>\nstream\n")
+		fmt.Fprintf(&buf, "%d 0 obj\n<< %s /Length %d >>\nstream\n", n, dict, len(content))
 		buf.WriteString(content)
 		buf.WriteString("\nendstream\nendobj\n")
 	}
@@ -55,21 +75,35 @@ func buildTestPDF(files []embeddedFile, nested bool) []byte {
 	// Name-tree objects follow the file pairs.
 	leafObj := 3 + len(files)*2
 	rootObj := leafObj // when not nested, the leaf is the tree root
-	if nested {
+	if p.nested {
 		rootObj = leafObj + 1
 	}
 
-	catalogNames := ""
+	catalog := "<< /Type /Catalog /Pages 2 0 R"
 	if len(files) > 0 {
-		catalogNames = fmt.Sprintf(" /Names << /EmbeddedFiles %d 0 R >>", rootObj)
+		catalog += fmt.Sprintf(" /Names << /EmbeddedFiles %d 0 R >>", rootObj)
 	}
-	writeObj(1, "<< /Type /Catalog /Pages 2 0 R"+catalogNames+" >>")
+	if p.associated && len(files) > 0 {
+		catalog += " /AF ["
+		for i := range files {
+			catalog += fmt.Sprintf(" %d 0 R", fileSpecObj(i))
+		}
+		catalog += " ]"
+	}
+	if metadataObj > 0 {
+		catalog += fmt.Sprintf(" /Metadata %d 0 R", metadataObj)
+	}
+	writeObj(1, catalog+" >>")
 	writeObj(2, "<< /Type /Pages /Kids [] /Count 0 >>")
 
 	for i, f := range files {
+		rel := ""
+		if f.afRelationship != "" {
+			rel = " /AFRelationship /" + f.afRelationship
+		}
 		writeObj(fileSpecObj(i), fmt.Sprintf(
-			"<< /Type /Filespec /F (%s) /UF (%s) /EF << /F %d 0 R >> >>",
-			f.name, f.name, streamObj(i)))
+			"<< /Type /Filespec /F (%s) /UF (%s) /EF << /F %d 0 R >>%s >>",
+			f.name, f.name, streamObj(i), rel))
 		writeStream(streamObj(i), "/Type /EmbeddedFile /Subtype /text#2Fxml", f.content)
 	}
 
@@ -79,19 +113,21 @@ func buildTestPDF(files []embeddedFile, nested bool) []byte {
 			fmt.Fprintf(&names, "(%s) %d 0 R ", f.name, fileSpecObj(i))
 		}
 		writeObj(leafObj, "<< /Names [ "+names.String()+"] >>")
-		if nested {
+		if p.nested {
 			writeObj(rootObj, fmt.Sprintf("<< /Kids [ %d 0 R ] >>", leafObj))
 		}
 	}
+	if metadataObj > 0 {
+		writeStream(metadataObj, "/Type /Metadata /Subtype /XML", p.xmp)
+	}
 
 	xrefOff := buf.Len()
-	buf.WriteString("xref\n0 " + strconv.Itoa(numObjs+1) + "\n")
+	fmt.Fprintf(&buf, "xref\n0 %d\n", numObjs+1)
 	buf.WriteString("0000000000 65535 f \n")
 	for i := 1; i <= numObjs; i++ {
 		fmt.Fprintf(&buf, "%010d 00000 n \n", offsets[i])
 	}
-	buf.WriteString("trailer\n<< /Size " + strconv.Itoa(numObjs+1) +
-		" /Root 1 0 R >>\nstartxref\n" + strconv.Itoa(xrefOff) + "\n%%EOF\n")
+	fmt.Fprintf(&buf, "trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n", numObjs+1, xrefOff)
 	return buf.Bytes()
 }
 

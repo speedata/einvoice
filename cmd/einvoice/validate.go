@@ -84,7 +84,7 @@ func validateInvoice(filename string) Result {
 	}
 
 	// Parse the invoice (XML or PDF)
-	invoice, err := parseInvoiceFile(filename)
+	invoice, pdf, err := parseInvoiceOrPDF(filename)
 	if err != nil {
 		result.Error = fmt.Sprintf("Failed to parse invoice: %v", err)
 		return result
@@ -107,19 +107,23 @@ func validateInvoice(filename string) Result {
 	// reported in both cases.
 	result.Warnings = toViolations(invoice.Warnings())
 
-	if validationErr == nil {
-		result.Valid = true
-		return result
-	}
-
-	// Extract violations
-	if ve, ok := validationErr.(*einvoice.ValidationError); ok {
-		result.Valid = false
+	if validationErr != nil {
+		ve, ok := validationErr.(*einvoice.ValidationError)
+		if !ok {
+			result.Error = fmt.Sprintf("Validation failed: %v", validationErr)
+			return result
+		}
 		result.Violations = toViolations(ve.Violations())
-	} else {
-		result.Error = fmt.Sprintf("Validation failed: %v", validationErr)
 	}
 
+	// For a PDF, check how the XML is embedded (BR-HYBRID-*).
+	if pdf != nil {
+		violations, warnings := checkHybridPDF(pdf, invoice)
+		result.Violations = append(result.Violations, violations...)
+		result.Warnings = append(result.Warnings, warnings...)
+	}
+
+	result.Valid = len(result.Violations) == 0
 	return result
 }
 
@@ -210,6 +214,11 @@ The validator automatically detects which rules to apply based on:
 
 All invoices are validated against EN 16931 core rules. Additional validation
 rules (PEPPOL, country-specific) are applied automatically when detected.
+
+For a ZUGFeRD/Factur-X PDF, the embedding of the XML is checked as well
+(BR-HYBRID-* rules): the XMP metadata (fx:ConformanceLevel matching the
+profile, fx:DocumentFileName, fx:Version, PDF/A part), the name of the
+embedded file and its AFRelationship.
 
 Warnings (recommendations such as a line net amount that does not match
 quantity × price) are reported but do not make the invoice invalid.

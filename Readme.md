@@ -174,6 +174,17 @@ match quantity × price ÷ base quantity ± line allowances/charges:
   - BR-USER-05 (BT-131): Line 1: Invoice line net amount 9.17 does not match calculated 9.13 (qty 0.083 × price 110 / baseQty 1 + charges 0 - allowances 0)
 ```
 
+For a ZUGFeRD/Factur-X PDF, the CLI also checks how the XML is embedded,
+following the BR-HYBRID-* rules of Factur-X 1.07.2 / ZUGFeRD 2.3.2: the XMP
+metadata (namespace, `fx:DocumentType`, `fx:DocumentFileName`,
+`fx:Version`, `fx:ConformanceLevel` matching the profile of the XML, the
+PDF/A part), the name of the embedded file, its `/AFRelationship` and its
+entry in the catalog's `/AF` array:
+
+```bash
+einvoice validate invoice.pdf
+```
+
 ### Exit Codes
 
 - `0` - Invoice is valid (no violations; warnings may still be reported)

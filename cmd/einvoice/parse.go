@@ -17,18 +17,28 @@ import (
 //   - Plain XML invoice files
 //   - ZUGFeRD/Factur-X PDF files with embedded XML
 func parseInvoiceFile(filename string) (*einvoice.Invoice, error) {
+	inv, _, err := parseInvoiceOrPDF(filename)
+	return inv, err
+}
+
+// parseInvoiceOrPDF works like parseInvoiceFile and also returns the PDF
+// the invoice was embedded in, or nil for an XML file.
+func parseInvoiceOrPDF(filename string) (*einvoice.Invoice, *hybridPDF, error) {
 	switch strings.ToLower(filepath.Ext(filename)) {
 	case ".pdf":
-		// Extract embedded XML from PDF
-		xmlBytes, err := extractXMLFromPDF(filename)
+		h, err := readHybridPDF(filename)
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
-		// Parse the extracted XML
-		return einvoice.ParseReader(bytes.NewReader(xmlBytes))
+		inv, err := einvoice.ParseReader(bytes.NewReader(h.XML))
+		if err != nil {
+			return nil, nil, err
+		}
+		return inv, h, nil
 	case ".xml":
-		return einvoice.ParseXMLFile(filename)
+		inv, err := einvoice.ParseXMLFile(filename)
+		return inv, nil, err
 	default:
-		return nil, fmt.Errorf("unsupported file format (expected XML or PDF)")
+		return nil, nil, fmt.Errorf("unsupported file format (expected XML or PDF)")
 	}
 }
