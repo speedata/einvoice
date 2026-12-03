@@ -13,6 +13,21 @@ Releases up to v0.0.20 are described in the
 
 ## [Unreleased]
 
+### Added
+
+- `einvoice validate` checks how the XML is embedded in a
+  ZUGFeRD/Factur-X PDF (BR-HYBRID-02 to -15, BR-HYBRID-DE-01/-02 of
+  Factur-X 1.07.2 / ZUGFeRD 2.3.2): XMP metadata, name of the embedded
+  file, `/AFRelationship` and the catalog's `/AF` array. A PDF with
+  outdated ZUGFeRD 1.0 metadata around a ZUGFeRD 2.x invoice, or with an
+  `fx:ConformanceLevel` that does not match the profile, now fails or
+  gets a warning.
+
+### Fixed
+
+- `cmd/einvoice` picks the fallback XML attachment of a PDF (no known
+  invoice file name) in document order instead of at random.
+
 ## [0.1.0] - 2026-12-02
 
 This release consolidates the API towards 1.0 and contains breaking
