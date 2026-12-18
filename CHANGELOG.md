@@ -25,6 +25,18 @@ Releases up to v0.0.20 are described in the
 
 ### Fixed
 
+- The CII parser reads the rounding amount (BT-114). Before, valid
+  invoices with a rounding amount got a BR-CO-16 violation and the value
+  was lost when writing the invoice again (#226).
+- The invoice line Buyer accounting reference (BT-133) is read from and
+  written to CII (#226).
+- The value added tax point date (BT-7) and its code (BT-8) are read and
+  written in CII and UBL, so BR-CO-3 also works for parsed invoices.
+  `TradeTax.DueDateTypeCode` always has the code from UNTDID 2475 (5, 29,
+  72); for UBL it is converted from and to UNTDID 2005 (3, 35, 432)
+  (#226).
+- No BR-CO-19 violation for a UBL `cac:InvoicePeriod` that only contains
+  the code for BT-8.
 - `cmd/einvoice` picks the fallback XML attachment of a PDF (no known
   invoice file name) in document order instead of at random.
 

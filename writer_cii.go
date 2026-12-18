@@ -268,6 +268,11 @@ func writeCIIramIncludedSupplyChainTradeLineItem(invoiceLine *InvoiceLine, inv *
 			addDoc.CreateElement("ram:ReferenceTypeCode").SetText(rtc)
 		}
 	}
+
+	// BT-133: Invoice line Buyer accounting reference
+	if acct := invoiceLine.ReceivableSpecifiedTradeAccountingAccount; acct != "" && is(levelEN16931, inv) {
+		slts.CreateElement("ram:ReceivableSpecifiedTradeAccountingAccount").CreateElement("ram:ID").SetText(acct)
+	}
 }
 
 // partyRole tells writeCIIParty which party it writes.
@@ -613,6 +618,7 @@ func writeCIIramApplicableHeaderTradeSettlement(inv *Invoice, parent *etree.Elem
 		}
 	}
 
+	taxPointDateWritten := false
 	for i := range inv.TradeTaxes {
 		att := elt.CreateElement("ram:ApplicableTradeTax")
 		att.CreateElement("ram:CalculatedAmount").SetText(inv.TradeTaxes[i].CalculatedAmount.StringFixed(2))
@@ -630,6 +636,21 @@ func writeCIIramApplicableHeaderTradeSettlement(inv *Invoice, parent *etree.Elem
 		// BT-121: ExemptionReasonCode must come after CategoryCode
 		if erc := inv.TradeTaxes[i].ExemptionReasonCode; erc != "" {
 			att.CreateElement("ram:ExemptionReasonCode").SetText(erc)
+		}
+
+		// BT-7: the date applies to the whole invoice and may only occur once
+		// (CII-SR-461). This rule does not apply to the Extended profile.
+		if tpd := inv.TradeTaxes[i].TaxPointDate; !tpd.IsZero() && is(levelEN16931, inv) &&
+			(!taxPointDateWritten || is(levelExtended, inv)) {
+			dateString := att.CreateElement("ram:TaxPointDate").CreateElement("udt:DateString")
+			dateString.CreateAttr("format", "102")
+			dateString.SetText(tpd.Format("20060102"))
+			taxPointDateWritten = true
+		}
+
+		// BT-8
+		if code := inv.TradeTaxes[i].DueDateTypeCode; code != "" && is(levelBasicWL, inv) {
+			att.CreateElement("ram:DueDateTypeCode").SetText(code)
 		}
 
 		att.CreateElement("ram:RateApplicablePercent").SetText(formatPercent(inv.TradeTaxes[i].Percent))
