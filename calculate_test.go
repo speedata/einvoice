@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"os"
 	"testing"
+	"time"
 
 	"github.com/shopspring/decimal"
 )
@@ -1210,5 +1211,55 @@ func BenchmarkCalculateBoth(b *testing.B) {
 	for b.Loop() {
 		inv.UpdateApplicableTradeTax(nil)
 		inv.UpdateTotals()
+	}
+}
+
+// TestUpdateApplicableTradeTax_KeepsTaxPoint checks that the tax point date
+// (BT-7) and its code (BT-8) survive the recalculation of the VAT breakdown.
+func TestUpdateApplicableTradeTax_KeepsTaxPoint(t *testing.T) {
+	date1 := time.Date(2025, 2, 28, 0, 0, 0, 0, time.UTC)
+	date2 := time.Date(2025, 3, 31, 0, 0, 0, 0, time.UTC)
+	tax := func(percent int64, date time.Time, code string) TradeTax {
+		return TradeTax{CategoryCode: "S", Percent: decimal.NewFromInt(percent), TaxPointDate: date, DueDateTypeCode: code}
+	}
+	none := time.Time{}
+
+	for _, tc := range []struct {
+		name     string
+		previous []TradeTax
+		lines    []int64 // VAT rates of the invoice lines
+		want     []TradeTax
+	}{
+		{"no values", []TradeTax{tax(19, none, "")}, []int64{19, 7}, []TradeTax{tax(19, none, ""), tax(7, none, "")}},
+		{"no previous breakdown", nil, []int64{19}, []TradeTax{tax(19, none, "")}},
+		{"same entries", []TradeTax{tax(19, none, "29"), tax(7, none, "29")}, []int64{19, 7}, []TradeTax{tax(19, none, "29"), tax(7, none, "29")}},
+		{"date in one entry only, as in CII", []TradeTax{tax(7, none, ""), tax(19, date1, "")}, []int64{19, 7}, []TradeTax{tax(19, date1, ""), tax(7, none, "")}},
+		{"different dates, Extended", []TradeTax{tax(7, date1, ""), tax(19, date2, "")}, []int64{19, 7}, []TradeTax{tax(19, date2, ""), tax(7, date1, "")}},
+		{"new entry", []TradeTax{tax(19, none, "5")}, []int64{19, 7}, []TradeTax{tax(19, none, "5"), tax(7, none, "5")}},
+		{"entry with the date removed", []TradeTax{tax(19, date1, ""), tax(7, none, "")}, []int64{7}, []TradeTax{tax(7, date1, "")}},
+		{"no lines left", []TradeTax{tax(19, date1, "")}, nil, nil},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			inv := Invoice{TradeTaxes: tc.previous}
+			for _, rate := range tc.lines {
+				inv.InvoiceLines = append(inv.InvoiceLines, InvoiceLine{
+					TaxCategoryCode: "S", TaxRateApplicablePercent: decimal.NewFromInt(rate), Total: decimal.NewFromInt(100),
+				})
+			}
+			// The second call must not change the result.
+			for range 2 {
+				inv.UpdateApplicableTradeTax(nil)
+				if len(inv.TradeTaxes) != len(tc.want) {
+					t.Fatalf("got %d entries, want %d", len(inv.TradeTaxes), len(tc.want))
+				}
+				for i, want := range tc.want {
+					got := inv.TradeTaxes[i]
+					if !got.Percent.Equal(want.Percent) || !got.TaxPointDate.Equal(want.TaxPointDate) || got.DueDateTypeCode != want.DueDateTypeCode {
+						t.Errorf("entry %d: got %s%% %v %q, want %s%% %v %q", i,
+							got.Percent, got.TaxPointDate, got.DueDateTypeCode, want.Percent, want.TaxPointDate, want.DueDateTypeCode)
+					}
+				}
+			}
+		})
 	}
 }

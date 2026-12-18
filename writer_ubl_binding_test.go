@@ -15,7 +15,7 @@ import (
 var (
 	ublInvoiceSequence = []string{
 		"cbc:CustomizationID", "cbc:ProfileID", "cbc:ID", "cbc:IssueDate", "cbc:DueDate",
-		"cbc:InvoiceTypeCode", "cbc:Note", "cbc:DocumentCurrencyCode", "cbc:TaxCurrencyCode",
+		"cbc:InvoiceTypeCode", "cbc:Note", "cbc:TaxPointDate", "cbc:DocumentCurrencyCode", "cbc:TaxCurrencyCode",
 		"cbc:AccountingCost", "cbc:BuyerReference", "cac:InvoicePeriod", "cac:OrderReference",
 		"cac:BillingReference", "cac:DespatchDocumentReference", "cac:ReceiptDocumentReference",
 		"cac:OriginatorDocumentReference", "cac:ContractDocumentReference",
@@ -26,7 +26,7 @@ var (
 	}
 	ublCreditNoteSequence = []string{
 		"cbc:CustomizationID", "cbc:ProfileID", "cbc:ID", "cbc:IssueDate",
-		"cbc:CreditNoteTypeCode", "cbc:Note", "cbc:DocumentCurrencyCode", "cbc:TaxCurrencyCode",
+		"cbc:TaxPointDate", "cbc:CreditNoteTypeCode", "cbc:Note", "cbc:DocumentCurrencyCode", "cbc:TaxCurrencyCode",
 		"cbc:AccountingCost", "cbc:BuyerReference", "cac:InvoicePeriod", "cac:OrderReference",
 		"cac:BillingReference", "cac:DespatchDocumentReference", "cac:ReceiptDocumentReference",
 		"cac:ContractDocumentReference", "cac:AdditionalDocumentReference",
@@ -47,6 +47,7 @@ var (
 			"cbc:StreetName", "cbc:AdditionalStreetName", "cbc:CityName", "cbc:PostalZone",
 			"cbc:CountrySubentity", "cac:AddressLine", "cac:Country",
 		},
+		"cac:InvoicePeriod":      {"cbc:StartDate", "cbc:EndDate", "cbc:DescriptionCode"},
 		"cac:Contact":            {"cbc:Name", "cbc:Telephone", "cbc:ElectronicMail"},
 		"cac:Delivery":           {"cbc:ActualDeliveryDate", "cac:DeliveryLocation", "cac:DeliveryParty"},
 		"cac:DeliveryLocation":   {"cbc:ID", "cac:Address"},

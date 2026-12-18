@@ -277,7 +277,7 @@ type TradeTax struct {
 	ExemptionReason     string          // BT-120
 	ExemptionReasonCode string          // BT-121
 	TaxPointDate        time.Time       // BT-7
-	DueDateTypeCode     string          // BT-8
+	DueDateTypeCode     string          // BT-8, code from UNTDID 2475 (5, 29, 72), also for UBL
 }
 
 // String returns a summary of the VAT breakdown, for debugging: basis

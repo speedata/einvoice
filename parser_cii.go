@@ -265,6 +265,9 @@ func parseCIISupplyChainTradeTransaction(supplyChainTradeTransaction *cxpath.Con
 		invoiceLine.AdditionalReferencedDocumentTypeCode = lineItem.Eval("ram:SpecifiedLineTradeSettlement/ram:AdditionalReferencedDocument/ram:TypeCode").String()
 		invoiceLine.AdditionalReferencedDocumentRefTypeCode = lineItem.Eval("ram:SpecifiedLineTradeSettlement/ram:AdditionalReferencedDocument/ram:ReferenceTypeCode").String()
 
+		// BT-133: Invoice line Buyer accounting reference
+		invoiceLine.ReceivableSpecifiedTradeAccountingAccount = lineItem.Eval("ram:SpecifiedLineTradeSettlement/ram:ReceivableSpecifiedTradeAccountingAccount/ram:ID").String()
+
 		inv.InvoiceLines = append(inv.InvoiceLines, invoiceLine)
 	}
 	if err = parseCIIApplicableHeaderTradeAgreement(supplyChainTradeTransaction.Eval("ram:ApplicableHeaderTradeAgreement"), inv); err != nil {
@@ -490,6 +493,13 @@ func parseCIIApplicableHeaderTradeSettlement(applicableHeaderTradeSettlement *cx
 		if err != nil {
 			return err
 		}
+		// BT-7: Value added tax point date
+		tradeTax.TaxPointDate, err = parseCIITime(att, "ram:TaxPointDate/udt:DateString")
+		if err != nil {
+			return fmt.Errorf("invalid tax point date: %w", err)
+		}
+		// BT-8: Value added tax point date code
+		tradeTax.DueDateTypeCode = att.Eval("ram:DueDateTypeCode").String()
 		inv.TradeTaxes = append(inv.TradeTaxes, tradeTax)
 	}
 
@@ -543,6 +553,11 @@ func parseCIIApplicableHeaderTradeSettlement(applicableHeaderTradeSettlement *cx
 		}
 	}
 
+	// BT-114: Rounding amount
+	inv.RoundingAmount, err = getDecimal(summation, "ram:RoundingAmount")
+	if err != nil {
+		return err
+	}
 	inv.GrandTotal, err = getDecimal(summation, "ram:GrandTotalAmount")
 	if err != nil {
 		return err

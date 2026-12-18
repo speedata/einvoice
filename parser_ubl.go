@@ -18,6 +18,14 @@ const (
 	nsUBLCBC        = "urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2"
 )
 
+// ublToCIIDueDateTypeCode maps the codes for BT-8 from UNTDID 2005 (UBL) to
+// UNTDID 2475 (CII), which is used in TradeTax.DueDateTypeCode.
+var ublToCIIDueDateTypeCode = map[string]string{
+	"3":   "5",  // invoice document issue date
+	"35":  "29", // delivery date, actual
+	"432": "72", // paid to date
+}
+
 // parseTimeUBL parses ISO 8601 date format (YYYY-MM-DD) used in UBL documents.
 func parseTimeUBL(ctx *cxpath.Context, path string) (time.Time, error) {
 	timestring := ctx.Eval(path).String()
@@ -198,7 +206,8 @@ func parseUBLHeader(root *cxpath.Context, inv *Invoice, prefix string) error {
 
 	// BG-14: Invoice period (document level)
 	// BR-CO-19: Track BG-14 (INVOICING PERIOD) presence to validate later
-	if root.Eval("count(cac:InvoicePeriod)").Int() > 0 {
+	// A period with only a DescriptionCode carries BT-8 and is not a BG-14.
+	if root.Eval("count(cac:InvoicePeriod[cbc:StartDate or cbc:EndDate or not(cbc:DescriptionCode)])").Int() > 0 {
 		inv.hasBillingPeriodInXML = true
 		inv.BillingSpecifiedPeriodStart, err = parseTimeUBL(root, "cac:InvoicePeriod/cbc:StartDate")
 		if err != nil {
@@ -500,8 +509,6 @@ func parseUBLAllowanceCharge(root *cxpath.Context, inv *Invoice, prefix string) 
 
 // parseUBLTaxTotal parses the tax breakdown (BG-23).
 func parseUBLTaxTotal(root *cxpath.Context, inv *Invoice, prefix string) error {
-	var err error
-
 	// BT-110 and BT-111: Parse TaxTotal by matching currencyID (not position)
 	// EN 16931 specifies which currency each total must be in, regardless of XML order
 	for taxTotal := range root.Each("cac:TaxTotal") {
@@ -530,12 +537,26 @@ func parseUBLTaxTotal(root *cxpath.Context, inv *Invoice, prefix string) error {
 		}
 	}
 
+	// BT-7 and BT-8 are document level elements in UBL, the model has them in
+	// the VAT breakdown as in CII.
+	taxPointDate, err := parseTimeUBL(root, "cbc:TaxPointDate")
+	if err != nil {
+		return fmt.Errorf("invalid tax point date: %w", err)
+	}
+	dueDateTypeCode := root.Eval("cac:InvoicePeriod/cbc:DescriptionCode").String()
+	if code, ok := ublToCIIDueDateTypeCode[dueDateTypeCode]; ok {
+		dueDateTypeCode = code
+	}
+
 	// BG-23: VAT breakdown (TaxSubtotal elements)
 	taxSubtotalCount := root.Eval("count(cac:TaxTotal/cac:TaxSubtotal)").Int()
 	if taxSubtotalCount > 0 {
 		inv.TradeTaxes = make([]TradeTax, 0, taxSubtotalCount)
 		for subtotal := range root.Each("cac:TaxTotal/cac:TaxSubtotal") {
-			tradeTax := TradeTax{}
+			tradeTax := TradeTax{
+				TaxPointDate:    taxPointDate,
+				DueDateTypeCode: dueDateTypeCode,
+			}
 
 			tradeTax.BasisAmount, err = getDecimal(subtotal, "cbc:TaxableAmount")
 			if err != nil {

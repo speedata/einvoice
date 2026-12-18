@@ -74,6 +74,27 @@ func addTimeUBL(parent *etree.Element, elementName string, date time.Time) {
 	}
 }
 
+// ublTaxPoint returns the value added tax point date (BT-7) and its code
+// (BT-8) for the document. UBL has both once per document, so the first value
+// in the VAT breakdown is used. The code is converted from UNTDID 2475 (CII)
+// to UNTDID 2005 (UBL); unknown codes are returned unchanged.
+func ublTaxPoint(inv *Invoice) (date time.Time, code string) {
+	for i := range inv.TradeTaxes {
+		if date.IsZero() {
+			date = inv.TradeTaxes[i].TaxPointDate
+		}
+		if code == "" {
+			code = inv.TradeTaxes[i].DueDateTypeCode
+		}
+	}
+	for ublCode, ciiCode := range ublToCIIDueDateTypeCode {
+		if code == ciiCode {
+			return date, ublCode
+		}
+	}
+	return date, code
+}
+
 // writeUBLHeader writes the document header elements (BT-1 to BT-24, BG-1, BG-3, BG-14, BG-24)
 func writeUBLHeader(inv *Invoice, root *etree.Element, prefix string) {
 	// BT-24: Specification identifier
@@ -98,6 +119,13 @@ func writeUBLHeader(inv *Invoice, root *etree.Element, prefix string) {
 		addTimeUBL(root, "cbc:DueDate", paymentDueDate(inv))
 	}
 
+	// BT-7: Value added tax point date. The position in the sequence differs
+	// between CreditNote and Invoice.
+	taxPointDate, dueDateTypeCode := ublTaxPoint(inv)
+	if prefix == "cn:" {
+		addTimeUBL(root, "cbc:TaxPointDate", taxPointDate)
+	}
+
 	// BT-3: Invoice type code (or CreditNoteTypeCode for credit notes)
 	if inv.InvoiceTypeCode != 0 {
 		typeCodeElementName := "cbc:InvoiceTypeCode"
@@ -110,6 +138,10 @@ func writeUBLHeader(inv *Invoice, root *etree.Element, prefix string) {
 	// BG-1: Process notes
 	for _, note := range inv.Notes {
 		root.CreateElement("cbc:Note").SetText(note.Text)
+	}
+
+	if prefix != "cn:" {
+		addTimeUBL(root, "cbc:TaxPointDate", taxPointDate)
 	}
 
 	// BT-5: Invoice currency code
@@ -130,11 +162,14 @@ func writeUBLHeader(inv *Invoice, root *etree.Element, prefix string) {
 		root.CreateElement("cbc:BuyerReference").SetText(inv.BuyerReference)
 	}
 
-	// BG-14: Invoice period (document level)
-	if !inv.BillingSpecifiedPeriodStart.IsZero() || !inv.BillingSpecifiedPeriodEnd.IsZero() {
+	// BG-14: Invoice period (document level), also carries BT-8
+	if !inv.BillingSpecifiedPeriodStart.IsZero() || !inv.BillingSpecifiedPeriodEnd.IsZero() || dueDateTypeCode != "" {
 		period := root.CreateElement("cac:InvoicePeriod")
 		addTimeUBL(period, "cbc:StartDate", inv.BillingSpecifiedPeriodStart)
 		addTimeUBL(period, "cbc:EndDate", inv.BillingSpecifiedPeriodEnd)
+		if dueDateTypeCode != "" {
+			period.CreateElement("cbc:DescriptionCode").SetText(dueDateTypeCode)
+		}
 	}
 
 	// BT-13: Purchase order reference
