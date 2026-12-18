@@ -13,15 +13,7 @@ Releases up to v0.0.20 are described in the
 
 ## [Unreleased]
 
-### Added
-
-- `einvoice validate` checks how the XML is embedded in a
-  ZUGFeRD/Factur-X PDF (BR-HYBRID-02 to -15, BR-HYBRID-DE-01/-02 of
-  Factur-X 1.07.2 / ZUGFeRD 2.3.2): XMP metadata, name of the embedded
-  file, `/AFRelationship` and the catalog's `/AF` array. A PDF with
-  outdated ZUGFeRD 1.0 metadata around a ZUGFeRD 2.x invoice, or with an
-  `fx:ConformanceLevel` that does not match the profile, now fails or
-  gets a warning.
+## [0.1.2] - 2026-12-18
 
 ### Fixed
 
@@ -39,6 +31,21 @@ Releases up to v0.0.20 are described in the
   (BT-8) instead of dropping them.
 - No BR-CO-19 violation for a UBL `cac:InvoicePeriod` that only contains
   the code for BT-8.
+
+## [0.1.1] - 2026-12-03
+
+### Added
+
+- `einvoice validate` checks how the XML is embedded in a
+  ZUGFeRD/Factur-X PDF (BR-HYBRID-02 to -15, BR-HYBRID-DE-01/-02 of
+  Factur-X 1.07.2 / ZUGFeRD 2.3.2): XMP metadata, name of the embedded
+  file, `/AFRelationship` and the catalog's `/AF` array. A PDF with
+  outdated ZUGFeRD 1.0 metadata around a ZUGFeRD 2.x invoice, or with an
+  `fx:ConformanceLevel` that does not match the profile, now fails or
+  gets a warning.
+
+### Fixed
+
 - `cmd/einvoice` picks the fallback XML attachment of a PDF (no known
   invoice file name) in document order instead of at random.
 
@@ -194,7 +201,9 @@ changes; see the entries marked **Breaking** for migration hints.
   parsed invoices only (#158).
 - PDF extraction for ZUGFeRD 2.01 PDFs with header version 1.3 (#142).
 
-[Unreleased]: https://github.com/speedata/einvoice/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/speedata/einvoice/compare/v0.1.2...HEAD
+[0.1.2]: https://github.com/speedata/einvoice/compare/v0.1.1...v0.1.2
+[0.1.1]: https://github.com/speedata/einvoice/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/speedata/einvoice/compare/v0.0.23...v0.1.0
 [0.0.23]: https://github.com/speedata/einvoice/compare/v0.0.22...v0.0.23
 [0.0.22]: https://github.com/speedata/einvoice/compare/v0.0.21...v0.0.22
