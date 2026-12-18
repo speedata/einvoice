@@ -44,6 +44,9 @@ func (line InvoiceLine) isDetailLine() bool {
 // - Sum of invoice line net amounts for that category
 // - Minus document level allowance amounts for that category
 // - Plus document level charge amounts for that category
+//
+// The tax point date (BT-7) and its code (BT-8) cannot be calculated and are
+// kept, see keepTaxPoint.
 func (inv *Invoice) UpdateApplicableTradeTax(exemptReason map[string]string) {
 	var applicableTradeTaxes = make([]*TradeTax, 0, len(inv.TradeTaxes))
 
@@ -108,6 +111,8 @@ func (inv *Invoice) UpdateApplicableTradeTax(exemptReason map[string]string) {
 		}
 	}
 
+	keepTaxPoint(inv.TradeTaxes, applicableTradeTaxes)
+
 	inv.TradeTaxes = []TradeTax{}
 	for _, att := range applicableTradeTaxes {
 		// BR-DEC-19: VAT category taxable amount (BT-116) must have max 2 decimal places
@@ -118,6 +123,52 @@ func (inv *Invoice) UpdateApplicableTradeTax(exemptReason map[string]string) {
 		}
 
 		inv.TradeTaxes = append(inv.TradeTaxes, *att)
+	}
+}
+
+// keepTaxPoint copies the tax point date (BT-7) and its code (BT-8) from the
+// previous VAT breakdown to the new one. An entry gets the values of the
+// previous entry with the same category and rate. Both terms apply to the whole
+// invoice, so an entry without a counterpart gets the first values found, and
+// so do all entries if the values would be lost otherwise.
+func keepTaxPoint(previous []TradeTax, current []*TradeTax) {
+	isSet := func(tt *TradeTax) bool {
+		return !tt.TaxPointDate.IsZero() || tt.DueDateTypeCode != ""
+	}
+	// Date and code are always copied from the same entry, because they are
+	// mutually exclusive (BR-CO-3).
+	copyTo := func(dst, src *TradeTax) {
+		dst.TaxPointDate = src.TaxPointDate
+		dst.DueDateTypeCode = src.DueDateTypeCode
+	}
+
+	var first *TradeTax
+	for i := range previous {
+		if isSet(&previous[i]) {
+			first = &previous[i]
+			break
+		}
+	}
+	if first == nil {
+		return
+	}
+
+	kept := false
+	for _, tt := range current {
+		src := first
+		for i := range previous {
+			if previous[i].CategoryCode == tt.CategoryCode && previous[i].Percent.Equal(tt.Percent) {
+				src = &previous[i]
+				break
+			}
+		}
+		copyTo(tt, src)
+		kept = kept || isSet(tt)
+	}
+	if !kept {
+		for _, tt := range current {
+			copyTo(tt, first)
+		}
 	}
 }
 

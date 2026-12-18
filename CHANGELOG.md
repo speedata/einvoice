@@ -35,6 +35,8 @@ Releases up to v0.0.20 are described in the
   `TradeTax.DueDateTypeCode` always has the code from UNTDID 2475 (5, 29,
   72); for UBL it is converted from and to UNTDID 2005 (3, 35, 432)
   (#226).
+- `UpdateApplicableTradeTax` keeps the tax point date (BT-7) and its code
+  (BT-8) instead of dropping them.
 - No BR-CO-19 violation for a UBL `cac:InvoicePeriod` that only contains
   the code for BT-8.
 - `cmd/einvoice` picks the fallback XML attachment of a PDF (no known
