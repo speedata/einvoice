@@ -38,7 +38,9 @@ func (line InvoiceLine) isDetailLine() bool {
 
 // UpdateApplicableTradeTax removes the existing trade tax lines in the invoice
 // and re-creates new ones from the line items and document-level allowances/charges.
-// er is a map that contains exemption reasons for each category code.
+// exemptReason contains the exemption reason text (BT-120) for each category
+// code, it can be nil. For a category without a text there, the text and the
+// code (BT-121) of the existing entry are kept, see keepExemptionReason.
 // According to BR-45 and category-specific rules (BR-S-8, BR-AE-8, BR-E-8, etc.),
 // the VAT category taxable amount must include:
 // - Sum of invoice line net amounts for that category
@@ -111,7 +113,8 @@ func (inv *Invoice) UpdateApplicableTradeTax(exemptReason map[string]string) {
 		}
 	}
 
-	keepTaxPoint(inv.TradeTaxes, applicableTradeTaxes)
+	previous := inv.TradeTaxes
+	keepTaxPoint(previous, applicableTradeTaxes)
 
 	inv.TradeTaxes = []TradeTax{}
 	for _, att := range applicableTradeTaxes {
@@ -120,9 +123,38 @@ func (inv *Invoice) UpdateApplicableTradeTax(exemptReason map[string]string) {
 		att.CalculatedAmount = roundHalfUp(att.BasisAmount.Mul(att.Percent.Div(decimal100)), 2)
 		if att.Percent.IsZero() {
 			att.ExemptionReason = exemptReason[att.CategoryCode]
+			keepExemptionReason(previous, att)
 		}
 
 		inv.TradeTaxes = append(inv.TradeTaxes, *att)
+	}
+}
+
+// keepExemptionReason copies the exemption reason text (BT-120) and its code
+// (BT-121) from the previous entry with the same category and rate. If the
+// entry already has a different text, that text replaces the previous reason.
+// The code is dropped then, because it could contradict the new text.
+func keepExemptionReason(previous []TradeTax, tt *TradeTax) {
+	switch tt.CategoryCode {
+	case "S", "Z", "L", "M":
+		// No exemption reason allowed (BR-S-10, BR-Z-10, BR-IG-10, BR-IP-10).
+		return
+	}
+	for i := range previous {
+		p := &previous[i]
+		if p.CategoryCode != tt.CategoryCode || !p.Percent.Equal(tt.Percent) {
+			continue
+		}
+		if p.ExemptionReason == "" && p.ExemptionReasonCode == "" {
+			continue
+		}
+		if tt.ExemptionReason == "" || p.ExemptionReason == "" || tt.ExemptionReason == p.ExemptionReason {
+			if tt.ExemptionReason == "" {
+				tt.ExemptionReason = p.ExemptionReason
+			}
+			tt.ExemptionReasonCode = p.ExemptionReasonCode
+		}
+		return
 	}
 }
 

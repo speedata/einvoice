@@ -1263,3 +1263,76 @@ func TestUpdateApplicableTradeTax_KeepsTaxPoint(t *testing.T) {
 		})
 	}
 }
+
+// TestUpdateApplicableTradeTax_KeepsExemptionReason checks that the exemption
+// reason text (BT-120) and its code (BT-121) survive the recalculation of the
+// VAT breakdown.
+func TestUpdateApplicableTradeTax_KeepsExemptionReason(t *testing.T) {
+	const code = "VATEX-EU-132-1B"
+	tax := func(category string, percent int64, reason, code string) TradeTax {
+		return TradeTax{CategoryCode: category, Percent: decimal.NewFromInt(percent), ExemptionReason: reason, ExemptionReasonCode: code}
+	}
+
+	for _, tc := range []struct {
+		name     string
+		previous []TradeTax
+		reasons  map[string]string
+		want     TradeTax // also has the category and rate of the invoice line
+	}{
+		{"text and code", []TradeTax{tax("E", 0, "Medical", code)}, nil, tax("E", 0, "Medical", code)},
+		{"code only", []TradeTax{tax("E", 0, "", code)}, nil, tax("E", 0, "", code)},
+		{"text only", []TradeTax{tax("E", 0, "Medical", "")}, nil, tax("E", 0, "Medical", "")},
+		{"same text given", []TradeTax{tax("E", 0, "Medical", code)}, map[string]string{"E": "Medical"}, tax("E", 0, "Medical", code)},
+		{"text added to the code", []TradeTax{tax("E", 0, "", code)}, map[string]string{"E": "Medical"}, tax("E", 0, "Medical", code)},
+		{"text replaced", []TradeTax{tax("E", 0, "Medical", code)}, map[string]string{"E": "Education"}, tax("E", 0, "Education", "")},
+		{"text for another category", []TradeTax{tax("E", 0, "Medical", code)}, map[string]string{"AE": "Reverse charge"}, tax("E", 0, "Medical", code)},
+		{"no previous breakdown", nil, map[string]string{"E": "Medical"}, tax("E", 0, "Medical", "")},
+		{"category changed", []TradeTax{tax("AE", 0, "Reverse charge", "VATEX-EU-AE")}, nil, tax("E", 0, "", "")},
+		{"second entry", []TradeTax{tax("S", 19, "", ""), tax("E", 0, "Medical", code)}, nil, tax("E", 0, "Medical", code)},
+		{"zero rated, no reason allowed", []TradeTax{tax("Z", 0, "Medical", code)}, nil, tax("Z", 0, "", "")},
+		{"standard rated, no reason allowed", []TradeTax{tax("S", 19, "Medical", code)}, nil, tax("S", 19, "", "")},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			inv := Invoice{
+				TradeTaxes: tc.previous,
+				InvoiceLines: []InvoiceLine{{
+					TaxCategoryCode: tc.want.CategoryCode, TaxRateApplicablePercent: tc.want.Percent, Total: decimal.NewFromInt(100),
+				}},
+			}
+			// The second call must not change the result.
+			for range 2 {
+				inv.UpdateApplicableTradeTax(tc.reasons)
+				if len(inv.TradeTaxes) != 1 {
+					t.Fatalf("got %d entries, want 1", len(inv.TradeTaxes))
+				}
+				got := inv.TradeTaxes[0]
+				if got.ExemptionReason != tc.want.ExemptionReason || got.ExemptionReasonCode != tc.want.ExemptionReasonCode {
+					t.Errorf("got reason %q, code %q, want %q, %q", got.ExemptionReason, got.ExemptionReasonCode, tc.want.ExemptionReason, tc.want.ExemptionReasonCode)
+				}
+			}
+		})
+	}
+}
+
+// TestUpdateApplicableTradeTax_ExemptionReasonParsed recalculates a parsed
+// invoice, which must not get new violations.
+func TestUpdateApplicableTradeTax_ExemptionReasonParsed(t *testing.T) {
+	inv, err := ParseXMLFile("testdata/cii/xrechnung/XRechnung-O.xml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := inv.TradeTaxes[0]
+	if want.ExemptionReasonCode == "" {
+		t.Fatal("test file has no BT-121")
+	}
+	if err := inv.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	inv.UpdateApplicableTradeTax(nil)
+	if got := inv.TradeTaxes[0]; got.ExemptionReason != want.ExemptionReason || got.ExemptionReasonCode != want.ExemptionReasonCode {
+		t.Errorf("got reason %q, code %q, want %q, %q", got.ExemptionReason, got.ExemptionReasonCode, want.ExemptionReason, want.ExemptionReasonCode)
+	}
+	if err := inv.Validate(); err != nil {
+		t.Error(err)
+	}
+}
