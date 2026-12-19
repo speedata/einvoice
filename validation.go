@@ -281,6 +281,9 @@ func (inv *Invoice) Validate() error {
 			inv.validateGerman()
 		}
 
+		// ZF-DE-*: ZUGFeRD invoices of German sellers
+		inv.validateZUGFeRDGerman()
+
 		// TODO: Implement additional country-specific validation rules for:
 		//   - Denmark (isDanish)
 		//   - Italy (isItalian)

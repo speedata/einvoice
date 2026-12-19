@@ -184,6 +184,9 @@ match quantity × price ÷ base quantity ± line allowances/charges:
   - BR-USER-05 (BT-131): Line 1: Invoice line net amount 9.17 does not match calculated 9.13 (qty 0.083 × price 110 / baseQty 1 + charges 0 - allowances 0)
 ```
 
+ZF-DE-1 is reported when a ZUGFeRD invoice of a German seller has neither a
+delivery date (BT-72) nor an invoicing period (BG-14).
+
 For a ZUGFeRD/Factur-X PDF, the CLI also checks how the XML is embedded,
 following the BR-HYBRID-* rules of Factur-X 1.07.2 / ZUGFeRD 2.3.2: the XMP
 metadata (namespace, `fx:DocumentType`, `fx:DocumentFileName`,

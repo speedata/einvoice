@@ -133,6 +133,14 @@ var (
 		Description: `Invoice type codes 326 and 389 are only allowed when both buyer and seller are German organizations. Invoice type code 384 is only allowed when both buyer and seller are German organizations or both are Slovak organizations.`,
 	}
 
+	// ZF-DE-*: requirements for Germany stated as notes in the technical
+	// annexes of ZUGFeRD 2.3.2, which no schematron checks.
+	ZFDE1 = Rule{
+		Code:        "ZF-DE-1",
+		Fields:      []string{"BT-72", "BG-14"},
+		Description: `In Germany, the delivery date is mandatory on invoices (§ 14 Abs. 4 Nr. 6 UStG). The Actual delivery date (BT-72) or the Invoicing period (BG-14) should be given on document level.`,
+	}
+
 	// UNEXPECTED_TAX_CURRENCY: Validates that TaxTotalAmount elements use only
 	// the invoice currency (BT-5) and optionally the accounting currency (BT-6).
 	// EN 16931 only defines BT-110 and BT-111, no additional currencies are allowed.
