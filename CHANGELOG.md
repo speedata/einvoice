@@ -13,6 +13,13 @@ Releases up to v0.0.20 are described in the
 
 ## [Unreleased]
 
+### Fixed
+
+- `UpdateApplicableTradeTax` keeps the VAT exemption reason text (BT-120)
+  and its code (BT-121) of an existing VAT breakdown. Before, the code was
+  always lost, and the text as well unless it was passed in. A text passed
+  in that differs from the existing one replaces both.
+
 ## [0.1.3] - 2026-12-19
 
 ### Added
