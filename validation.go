@@ -204,8 +204,12 @@ func (inv *Invoice) HasWarnings() bool {
 // - Specification identifier (BT-24) for PEPPOL BIS Billing 3.0 detection
 // - Seller country for country-specific rules (DK, IT, NL, NO, SE)
 //
-// All invoices are validated against EN 16931 core rules. Additional rules are applied
+// Invoices are validated against EN 16931 core rules. Additional rules are applied
 // automatically when the invoice metadata indicates they are required.
+//
+// A parsed invoice whose specification identifier (BT-24) is missing or unknown is
+// not checked at all, and Validate returns nil. Use [Invoice.CanValidate] to tell
+// this apart from a valid invoice.
 //
 // This method clears any previous violations and warnings, then performs a fresh validation.
 // Returns a ValidationError if violations (errors) exist, nil if invoice is valid.
@@ -242,12 +246,7 @@ func (inv *Invoice) Validate() error {
 	inv.violations = []SemanticError{}
 	inv.warnings = []SemanticError{}
 
-	// Determine if we should validate:
-	// - For parsed invoices (CII/UBL): Only validate if they claim EN 16931 compliance via BT-24
-	// - For programmatically built invoices (SchemaTypeUnknown): Always validate
-	shouldValidate := inv.SchemaType == SchemaTypeUnknown || inv.isEN16931Compliant()
-
-	if shouldValidate {
+	if inv.CanValidate() {
 		// Syntax-binding rules (CII-SR/CII-DT, UBL-SR/UBL-CR/UBL-DT) and
 		// code list rules (BR-CL-*) operate on the XML tree the parser
 		// stashed. They are evaluated once on the first Validate() call;
@@ -301,6 +300,17 @@ func (inv *Invoice) Validate() error {
 	// No violations = success, even if warnings exist
 	// User can call inv.Warnings() to check for recommendations
 	return nil
+}
+
+// CanValidate reports whether [Invoice.Validate] applies the business rules to
+// the invoice. It returns false if the invoice has a schema type (such as a
+// parsed invoice) and its specification identifier (BT-24) is missing or does
+// not refer to EN 16931, Factur-X or ZUGFeRD. Validate then returns nil
+// without checking anything, which does not mean that the invoice is valid.
+//
+// Invoices built in code without a SchemaType are always checked.
+func (inv *Invoice) CanValidate() bool {
+	return inv.SchemaType == SchemaTypeUnknown || inv.isEN16931Compliant()
 }
 
 // isEN16931Compliant checks if the invoice claims to be EN 16931 compliant

@@ -203,3 +203,32 @@ func TestValidate_MostlyValidInvoice(t *testing.T) {
 	// The test just verifies Validate() can be called successfully
 	_ = err
 }
+
+// TestCanValidate checks that CanValidate matches the behavior of Validate
+// (issue #230).
+func TestCanValidate(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		schema CodeSchemaType
+		spec   SpecificationID
+		want   bool
+	}{
+		{"CII EN 16931", CII, SpecEN16931, true},
+		{"CII Minimum", CII, SpecFacturXMinimum, true},
+		{"UBL PEPPOL", UBL, SpecPEPPOLBilling30, true},
+		{"CII unknown", CII, "urn:example:other", false},
+		{"UBL missing", UBL, "", false},
+		{"built in code", SchemaTypeUnknown, "", true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			inv := &Invoice{SchemaType: tc.schema, GuidelineSpecifiedDocumentContextParameter: tc.spec}
+			if got := inv.CanValidate(); got != tc.want {
+				t.Errorf("CanValidate() = %t, want %t", got, tc.want)
+			}
+			// An empty invoice has violations if it is checked.
+			if got := inv.Validate() != nil; got != tc.want {
+				t.Errorf("Validate() found violations: %t, want %t", got, tc.want)
+			}
+		})
+	}
+}

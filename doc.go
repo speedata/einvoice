@@ -63,4 +63,7 @@
 // nil. Violations of recommendations ("should") are warnings: they do not
 // make Validate fail and are available from [Invoice.Warnings]. Rule codes
 // are defined in the package [github.com/speedata/einvoice/rules].
+//
+// Validate also returns nil for a parsed invoice with a missing or unknown
+// BT-24, which is not checked at all; see [Invoice.CanValidate].
 package einvoice

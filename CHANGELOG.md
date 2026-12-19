@@ -13,6 +13,20 @@ Releases up to v0.0.20 are described in the
 
 ## [Unreleased]
 
+### Added
+
+- `Invoice.CanValidate` reports whether `Validate` applies the business
+  rules. For a parsed invoice with a missing or unknown specification
+  identifier (BT-24), `Validate` returns nil without checking anything
+  (#230).
+
+### Fixed
+
+- `einvoice validate` no longer reports invoices as valid that were not
+  checked because BT-24 is missing or unknown. The exit code is now 3
+  instead of 0, and the JSON output has `"checked": false` and
+  `"valid": false` (#230).
+
 ## [0.1.2] - 2026-12-18
 
 ### Fixed

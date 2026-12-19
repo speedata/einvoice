@@ -121,11 +121,12 @@ Each validation file contains a single method (e.g., `validateVATStandard()`) wi
 
 **Validation API:**
 - Public: `Invoice.Validate() error` - Intelligent validation with auto-detection
-  - Always validates EN 16931 core rules
+  - Validates EN 16931 core rules; a parsed invoice with missing or unknown BT-24 is not checked (returns nil)
   - Auto-detects PEPPOL based on specification identifier (BT-24)
   - Auto-detects country rules based on seller location (future: DK, IT, NL, NO, SE)
   - Returns `ValidationError` if violations (errors) exist, nil if valid
   - Warnings do NOT cause validation to fail
+- Public: `Invoice.CanValidate() bool` - Whether `Validate()` applies any rules (BT-24 known, or built in code)
 - Public: `Invoice.Warnings() []SemanticError` - Returns warnings from last Validate() call
 - Public: `Invoice.HasWarnings() bool` - Checks if warnings exist
 - Private: `Invoice.violations` field - use `Validate()` accessor

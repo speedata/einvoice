@@ -136,8 +136,9 @@ func TestOutputText(t *testing.T) {
 		{
 			name: "valid invoice",
 			result: Result{
-				File:  "test.xml",
-				Valid: true,
+				File:    "test.xml",
+				Checked: true,
+				Valid:   true,
 				Invoice: &InvoiceRef{
 					Number: "INV-001",
 				},
@@ -367,6 +368,7 @@ func TestOutputText_Warnings(t *testing.T) {
 		{
 			name: "valid invoice with warning",
 			result: Result{
+				Checked:  true,
 				Valid:    true,
 				Invoice:  &InvoiceRef{Number: "INV-003"},
 				Warnings: []Violation{{Rule: "BR-USER-05", Fields: []string{"BT-131"}, Text: "line mismatch"}},
@@ -380,6 +382,7 @@ func TestOutputText_Warnings(t *testing.T) {
 		{
 			name: "invalid invoice with warning",
 			result: Result{
+				Checked:    true,
 				Invoice:    &InvoiceRef{Number: "INV-004"},
 				Violations: []Violation{{Rule: "BR-1", Text: "violation"}},
 				Warnings:   []Violation{{Rule: "BR-USER-05", Text: "line mismatch"}},
@@ -389,6 +392,23 @@ func TestOutputText_Warnings(t *testing.T) {
 				"  - BR-1: violation",
 				"⚠ 1 warning(s):",
 				"  - BR-USER-05: line mismatch",
+			},
+		},
+		{
+			name:   "not checked, BT-24 missing",
+			result: Result{Invoice: &InvoiceRef{Number: "INV-005"}},
+			want:   []string{"? Invoice INV-005 was not checked: the specification identifier (BT-24) is missing"},
+		},
+		{
+			name: "not checked, violations in the PDF",
+			result: Result{
+				Invoice:    &InvoiceRef{Number: "INV-006", Specification: "urn:example:other"},
+				Violations: []Violation{{Rule: "BR-HYBRID-12", Text: "violation"}},
+			},
+			want: []string{
+				"✗ Invoice INV-006 has 1 violation(s):",
+				"  - BR-HYBRID-12: violation",
+				`? The invoice data was not checked: unknown specification identifier (BT-24) "urn:example:other"`,
 			},
 		},
 	}
@@ -411,6 +431,58 @@ func TestOutputText_Warnings(t *testing.T) {
 			want := strings.Join(tt.want, "\n") + "\n"
 			if got != want {
 				t.Errorf("outputText() = %q, want %q", got, want)
+			}
+		})
+	}
+}
+
+// TestRunValidate_NotChecked checks that an invoice with violations is not
+// reported as valid if BT-24 is missing or unknown (issue #230).
+func TestRunValidate_NotChecked(t *testing.T) {
+	data, err := os.ReadFile("../../testdata/cii/en16931/zugferd-en16931-einfach.xml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	const bt24 = "<ram:ID>urn:cen.eu:en16931:2017</ram:ID>"
+	invalid := strings.Replace(string(data), "<ram:DuePayableAmount>529.87", "<ram:DuePayableAmount>500.00", 1)
+	if !strings.Contains(invalid, bt24) || invalid == string(data) {
+		t.Fatal("test data has changed")
+	}
+
+	for _, tt := range []struct {
+		name, id    string
+		wantChecked bool
+		wantExit    int
+	}{
+		{"known", bt24, true, exitViolations},
+		{"unknown", "<ram:ID>urn:example:other</ram:ID>", false, exitNotChecked},
+		{"missing", "", false, exitNotChecked},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			filename := filepath.Join(t.TempDir(), "invoice.xml")
+			if err := os.WriteFile(filename, []byte(strings.Replace(invalid, bt24, tt.id, 1)), 0o600); err != nil {
+				t.Fatal(err)
+			}
+
+			oldStdout := os.Stdout
+			r, w, _ := os.Pipe()
+			os.Stdout = w
+			exitCode := runValidate([]string{"--format", "json", filename})
+			_ = w.Close()
+			os.Stdout = oldStdout
+
+			var result Result
+			if err := json.NewDecoder(r).Decode(&result); err != nil {
+				t.Fatal(err)
+			}
+			if exitCode != tt.wantExit {
+				t.Errorf("exit code = %d, want %d", exitCode, tt.wantExit)
+			}
+			if result.Checked != tt.wantChecked {
+				t.Errorf("checked = %t, want %t", result.Checked, tt.wantChecked)
+			}
+			if result.Valid {
+				t.Error("valid = true, want false")
 			}
 		})
 	}
