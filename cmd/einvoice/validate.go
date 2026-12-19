@@ -17,7 +17,11 @@ type Result struct {
 	Error      string      `json:"error,omitempty"`
 	Violations []Violation `json:"violations,omitempty"`
 	Warnings   []Violation `json:"warnings,omitempty"`
-	Valid      bool        `json:"valid"`
+	// Checked is false if no business rules were applied because the
+	// specification identifier (BT-24) is missing or unknown.
+	Checked bool `json:"checked"`
+	// Valid is true if the invoice was checked and has no violations.
+	Valid bool `json:"valid"`
 }
 
 // Violation represents a business rule violation or warning
@@ -31,9 +35,10 @@ type Violation struct {
 
 // InvoiceRef contains basic invoice metadata
 type InvoiceRef struct {
-	Number string `json:"number,omitempty"`
-	Date   string `json:"date,omitempty"`
-	Total  string `json:"total,omitempty"`
+	Number        string `json:"number,omitempty"`
+	Date          string `json:"date,omitempty"`
+	Total         string `json:"total,omitempty"`
+	Specification string `json:"specification,omitempty"` // BT-24
 }
 
 func runValidate(args []string) int {
@@ -72,8 +77,11 @@ func runValidate(args []string) int {
 	if result.Error != "" {
 		return exitError
 	}
-	if !result.Valid {
+	if len(result.Violations) > 0 {
 		return exitViolations
+	}
+	if !result.Checked {
+		return exitNotChecked
 	}
 	return exitOK
 }
@@ -92,15 +100,18 @@ func validateInvoice(filename string) Result {
 
 	// Extract basic invoice metadata
 	result.Invoice = &InvoiceRef{
-		Number: invoice.InvoiceNumber,
-		Date:   invoice.InvoiceDate.Format("2006-01-02"),
-		Total:  invoice.GrandTotal.String(),
+		Number:        invoice.InvoiceNumber,
+		Date:          invoice.InvoiceDate.Format("2006-01-02"),
+		Total:         invoice.GrandTotal.String(),
+		Specification: string(invoice.GuidelineSpecifiedDocumentContextParameter),
 	}
 
 	// Validate the invoice
 	// Validate() automatically detects which rules to apply based on:
 	// - Specification identifier (BT-24) for PEPPOL detection
 	// - Seller country for country-specific rules
+	// It returns nil without checking anything if BT-24 is missing or unknown.
+	result.Checked = invoice.CanValidate()
 	validationErr := invoice.Validate()
 
 	// Warnings ("should" rules) never make an invoice invalid, but they are
@@ -123,7 +134,7 @@ func validateInvoice(filename string) Result {
 		result.Warnings = append(result.Warnings, warnings...)
 	}
 
-	result.Valid = len(result.Violations) == 0
+	result.Valid = result.Checked && len(result.Violations) == 0
 	return result
 }
 
@@ -152,17 +163,32 @@ func outputText(result Result, verbose bool) {
 		return
 	}
 
-	if result.Valid {
-		fmt.Printf("✓ Invoice %s is valid\n", result.Invoice.Number)
-	} else {
+	switch {
+	case len(result.Violations) > 0:
 		fmt.Printf("✗ Invoice %s has %d violation(s):\n", result.Invoice.Number, len(result.Violations))
 		printViolations(result.Violations, verbose)
+		if !result.Checked {
+			// Violations of the PDF checks only
+			fmt.Printf("? The invoice data was not checked: %s\n", notCheckedReason(result.Invoice))
+		}
+	case !result.Checked:
+		fmt.Printf("? Invoice %s was not checked: %s\n", result.Invoice.Number, notCheckedReason(result.Invoice))
+	default:
+		fmt.Printf("✓ Invoice %s is valid\n", result.Invoice.Number)
 	}
 
 	if len(result.Warnings) > 0 {
 		fmt.Printf("⚠ %d warning(s):\n", len(result.Warnings))
 		printViolations(result.Warnings, verbose)
 	}
+}
+
+// notCheckedReason explains why no business rules were applied.
+func notCheckedReason(invoice *InvoiceRef) string {
+	if invoice.Specification == "" {
+		return "the specification identifier (BT-24) is missing"
+	}
+	return fmt.Sprintf("unknown specification identifier (BT-24) %q", invoice.Specification)
 }
 
 // printViolations writes one entry per violation or warning.
@@ -212,8 +238,10 @@ The validator automatically detects which rules to apply based on:
   - Specification identifier (BT-24) for PEPPOL BIS Billing 3.0
   - Seller country for country-specific rules (DK, IT, NL, NO, SE)
 
-All invoices are validated against EN 16931 core rules. Additional validation
+Invoices are validated against EN 16931 core rules. Additional validation
 rules (PEPPOL, country-specific) are applied automatically when detected.
+An invoice whose specification identifier (BT-24) is missing or does not refer
+to EN 16931, Factur-X or ZUGFeRD is not checked.
 
 For a ZUGFeRD/Factur-X PDF, the embedding of the XML is checked as well
 (BR-HYBRID-* rules): the XMP metadata (fx:ConformanceLevel matching the
@@ -232,6 +260,7 @@ Exit codes:
   0  Invoice is valid
   1  Error occurred (file not found, parse error, etc.)
   2  Invoice has validation violations
+  3  Invoice was not checked (BT-24 missing or unknown)
 
 Examples:
   einvoice validate invoice.xml

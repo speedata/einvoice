@@ -88,7 +88,7 @@ func dothings() error {
 
 The `Validate()` method automatically detects and applies the appropriate validation rules:
 
-- **EN 16931 Core Rules**: Always validated for all invoices
+- **EN 16931 Core Rules**: Validated for all invoices with a known specification identifier (BT-24)
 - **PEPPOL BIS Billing 3.0**: Auto-detected based on specification identifier (BT-24)
 - **Country-Specific Rules**: Auto-detected based on seller country (future: DK, IT, NL, NO, SE)
 
@@ -108,6 +108,16 @@ if err := inv.Validate(); err != nil {
 ```
 
 No need to call separate validation methods - `Validate()` handles everything automatically!
+
+A parsed invoice whose specification identifier (BT-24) is missing or does not
+refer to EN 16931, Factur-X or ZUGFeRD is not checked, and `Validate()` returns
+`nil`. `CanValidate()` tells this apart from a valid invoice:
+
+```go
+if !inv.CanValidate() {
+	fmt.Println("Invoice was not checked")
+}
+```
 
 The identifiers have their own string types, so mixing them up is a compile
 error: `SpecificationID` (BT-24, constants `Spec*`), `BusinessProcessID`
@@ -174,6 +184,9 @@ match quantity × price ÷ base quantity ± line allowances/charges:
   - BR-USER-05 (BT-131): Line 1: Invoice line net amount 9.17 does not match calculated 9.13 (qty 0.083 × price 110 / baseQty 1 + charges 0 - allowances 0)
 ```
 
+ZF-DE-1 is reported when a ZUGFeRD invoice of a German seller has neither a
+delivery date (BT-72) nor an invoicing period (BG-14).
+
 For a ZUGFeRD/Factur-X PDF, the CLI also checks how the XML is embedded,
 following the BR-HYBRID-* rules of Factur-X 1.07.2 / ZUGFeRD 2.3.2: the XMP
 metadata (namespace, `fx:DocumentType`, `fx:DocumentFileName`,
@@ -190,6 +203,7 @@ einvoice validate invoice.pdf
 - `0` - Invoice is valid (no violations; warnings may still be reported)
 - `1` - Error occurred (file not found, parse error, etc.)
 - `2` - Invoice has validation violations
+- `3` - Invoice was not checked, because the specification identifier (BT-24) is missing or unknown
 
 These exit codes make it easy to integrate the validator into shell scripts and CI/CD pipelines:
 
@@ -197,7 +211,7 @@ These exit codes make it easy to integrate the validator into shell scripts and 
 if einvoice validate invoice.xml; then
     echo "Invoice is valid!"
 else
-    echo "Validation failed"
+    echo "Invoice is invalid or could not be checked"
 fi
 ```
 

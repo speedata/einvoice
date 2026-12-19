@@ -106,6 +106,7 @@ The validation logic is split across multiple focused files for maintainability.
 - `validate_vat_ipsi.go`: IPSI (Ceuta/Melilla) validations (BR-IP-1 to BR-IP-10)
 - `validate_vat_notsubject.go`: Not subject to VAT validations (BR-O-1 to BR-O-14)
 - `validate_peppol.go`: PEPPOL BIS Billing 3.0 validations (PEPPOL-EN16931-R*)
+- `validate_zugferd.go`: ZUGFeRD requirements for Germany without a schematron rule (ZF-DE-*, warnings)
 - `validate_syntax.go`: EN 16931 syntax-binding rules (CII-SR-*/CII-DT-* for CII, UBL-SR-*/UBL-CR-*/UBL-DT-* for UBL) and code list rules (BR-CL-*)
   - The syntax-binding rules forbid XML elements/attributes without an EN 16931 mapping; the code list rules check coded values against the code lists inlined in the schematron. Both run on the XML tree, not the semantic model, so they only apply to parsed invoices
   - Rule tables are generated from the CEN schematron into `rules/cii_syntax.go`, `rules/ubl_syntax.go`, `rules/cii_codes.go` and `rules/ubl_codes.go` (see `rules/generate.go`)
@@ -121,11 +122,12 @@ Each validation file contains a single method (e.g., `validateVATStandard()`) wi
 
 **Validation API:**
 - Public: `Invoice.Validate() error` - Intelligent validation with auto-detection
-  - Always validates EN 16931 core rules
+  - Validates EN 16931 core rules; a parsed invoice with missing or unknown BT-24 is not checked (returns nil)
   - Auto-detects PEPPOL based on specification identifier (BT-24)
   - Auto-detects country rules based on seller location (future: DK, IT, NL, NO, SE)
   - Returns `ValidationError` if violations (errors) exist, nil if valid
   - Warnings do NOT cause validation to fail
+- Public: `Invoice.CanValidate() bool` - Whether `Validate()` applies any rules (BT-24 known, or built in code)
 - Public: `Invoice.Warnings() []SemanticError` - Returns warnings from last Validate() call
 - Public: `Invoice.HasWarnings() bool` - Checks if warnings exist
 - Private: `Invoice.violations` field - use `Validate()` accessor

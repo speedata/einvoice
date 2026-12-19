@@ -16,6 +16,7 @@ const (
 	exitOK         = 0 // Success
 	exitError      = 1 // Error occurred (file not found, parse error, etc.)
 	exitViolations = 2 // Invoice has validation violations (validate command only)
+	exitNotChecked = 3 // Invoice was not checked because BT-24 is missing or unknown (validate command only)
 )
 
 func main() {
