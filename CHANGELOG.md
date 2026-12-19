@@ -13,6 +13,8 @@ Releases up to v0.0.20 are described in the
 
 ## [Unreleased]
 
+## [0.1.3] - 2026-12-19
+
 ### Added
 
 - `Invoice.CanValidate` reports whether `Validate` applies the business
@@ -218,7 +220,8 @@ changes; see the entries marked **Breaking** for migration hints.
   parsed invoices only (#158).
 - PDF extraction for ZUGFeRD 2.01 PDFs with header version 1.3 (#142).
 
-[Unreleased]: https://github.com/speedata/einvoice/compare/v0.1.2...HEAD
+[Unreleased]: https://github.com/speedata/einvoice/compare/v0.1.3...HEAD
+[0.1.3]: https://github.com/speedata/einvoice/compare/v0.1.2...v0.1.3
 [0.1.2]: https://github.com/speedata/einvoice/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/speedata/einvoice/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/speedata/einvoice/compare/v0.0.23...v0.1.0
